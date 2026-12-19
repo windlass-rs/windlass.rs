@@ -1,0 +1,54 @@
+/*
+ * Design tokens for windlass.rs, from the same family as dispatche.rs.
+ *
+ * Dark first: a near-black page, raised panels and 1px hairlines, Geist and
+ * Geist Mono, large regular-weight headlines with tight tracking. Signal
+ * yellow is the only accent and stays small (the logo lamp, status dots,
+ * focus rings, active markers); it is never a large fill.
+ *
+ * Contrast (WCAG AA), as on dispatche.rs:
+ *   text   #EDEEF0 on page #0A0B0D  17.0:1   on panel #121317  16.0:1
+ *   muted  #8B909A on page           6.1:1   on panel           5.8:1
+ *   signal #F2B705 on page          10.8:1
+ *   light: ink #0A0B0D on white     19.7:1   muted #5E636C on white 6.0:1
+ */
+
+:root {
+  /* Dark (default) */
+  --wl-page: #0a0b0d;
+  --wl-panel: #121317;
+  --wl-panel-2: #17181d;
+  --wl-hairline: #23252b;
+  --wl-hairline-strong: #33363e;
+  --wl-text: #edeef0;
+  --wl-muted: #8b909a;
+  --wl-faint: #5a5f69; /* decorative only (grid lines, ticks), never text */
+  --wl-signal: #f2b705;
+  --wl-white: #ffffff;
+
+
+  /* Light (docs only) */
+  --wl-light-page: #ffffff;
+  --wl-light-panel: #f6f7f8;
+  --wl-light-hairline: #e4e5e8;
+  --wl-light-text: #0a0b0d;
+  --wl-light-muted: #5e636c;
+
+  /* Type */
+  --wl-font: 'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --wl-font-mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wl-display-weight: 450;
+  --wl-display-tracking: -0.04em;
+  --wl-heading-weight: 500;
+  --wl-heading-tracking: -0.025em;
+
+  /* Shape */
+  --wl-radius-sm: 6px;
+  --wl-radius-lg: 16px;
+  --wl-max: 80rem; /* 1280px */
+
+  /* Focus: a signal-yellow ring on dark, ink on light. */
+  --wl-focus-color: var(--wl-signal);
+  --wl-focus: 2px solid var(--wl-focus-color);
+  --wl-focus-offset: 2px;
+}
