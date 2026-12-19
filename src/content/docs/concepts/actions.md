@@ -38,7 +38,9 @@ Actions that can't be typed at compile time (tools from an external MCP server, 
 | <span class="wl-effect" data-effect="write">write</span> | Changes local state: files in the workspace, in-memory state. |
 | <span class="wl-effect" data-effect="external">external</span> | Leaves the machine or the app: the network, other processes, devices. |
 
-Policies use the side effect to decide. For example, Quarry lets agents run `read` actions and asks before `write`. The side effect is declared per action, not per call. Quarry's `query.run` is `external`, and its policy looks at the SQL to tell a read from a write.
+Policies use the side effect to decide. For example, Quarry lets agents run `read` actions and asks before `write`.
+
+The side effect is declared per action, and a call can report a stronger one. Quarry's `query.run` is declared `external`; its target resolver classifies the SQL, and a statement that writes reports that with `ApprovalTarget::with_effect`. The policy and the audit record see the stronger of the two, the call's effective side effect. The declared value in the spec doesn't change.
 
 ## The pipeline
 
@@ -46,11 +48,14 @@ Policies use the side effect to decide. For example, Quarry lets agents run `rea
 
 1. Look up the action.
 2. Validate the input against its schema.
-3. Ask the [approval policy](/concepts/approvals/). If it asks, wait for a person (when an approval broker is installed).
-4. Run the handler.
-5. In debug builds, validate the output against its schema.
-6. Emit an `ActionCompleted` or `ActionFailed` [event](/concepts/events-and-jobs/).
-7. Record an audit record, including for unknown actions, invalid input and denials.
+3. Run the action's [target resolver](/concepts/approvals/#targets), if it has one, to work out what the call will touch.
+4. Ask the [approval policy](/concepts/approvals/). If it asks, wait for a person (when an approval broker is installed).
+5. Run the handler.
+6. In debug builds, validate the output against its schema.
+7. Emit an `ActionCompleted` or `ActionFailed` [event](/concepts/events-and-jobs/).
+8. Record an audit record, including for unknown actions, invalid input and denials.
+
+Each call gets an `InvocationId` when it is made. Its pending approval, its events and its audit record carry the same id.
 
 `Registry::invoke_typed::<A>` does the same with typed input and output.
 

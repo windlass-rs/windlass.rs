@@ -42,19 +42,32 @@ pub type ApprovalBroker = windlass_core::action::ApprovalBroker<Quarry>;
 
 ## `AppIdentity`
 
-The daemon and protocol take every product-specific name from one `AppIdentity` value the app passes in: machine and display names, config directory, environment variable prefix, keychain service prefix, socket file name, MCP server name and version. It is `const`-constructible, so an app defines it as a `const`:
+The daemon, the protocol and MCP take every product-specific name from one `windlass_protocol::AppIdentity` value the app passes in. It is `const`-constructible, so an app defines it as a `const`. Quarry's:
 
 ```rust
-use dispatcher_protocol::AppIdentity;
+use windlass_protocol::AppIdentity;
 
-const QUARRY: AppIdentity =
-    AppIdentity::new("quarry", "Quarry", "QUARRY", env!("CARGO_PKG_VERSION"));
-assert_eq!(QUARRY.socket_env(), "QUARRY_SOCKET");
+pub const QUARRY: AppIdentity =
+    AppIdentity::new("quarry", "Quarry", "QUARRY", env!("CARGO_PKG_VERSION"))
+        .with_socket_file("quarry.sock")
+        .with_release_build_env(option_env!("QUARRY_RELEASE_BUILD"));
 ```
 
-`new` uses the name for the config directory, keychain service and MCP server name, and `daemon.sock` for the socket; `with_config_dir`, `with_keychain_service`, `with_socket_file` and `with_mcp_server_name` change them. Dispatcher's identity, `DISPATCHER`, reproduces its old values exactly, so nothing changed for its users. Quarry doesn't use one yet: it runs embedded, without a daemon.
+| Field | What it is for |
+|---|---|
+| `name` | Lowercase machine name: the server name in the protocol handshake and `daemon.status`, and the daemon's thread names. |
+| `display_name` | The name people read in messages and window titles, and the title of the app's MCP server. |
+| `config_dir` | The per-user directory for the socket, state (the audit log) and config files (the MCP client's server list). |
+| `env_prefix` | The prefix of every environment variable: `<PREFIX>_SOCKET`, `<PREFIX>_SECRET_*`, `<PREFIX>_CALLER`, ... |
+| `keychain_service` | The prefix of the OS keychain services the app's secrets live in. |
+| `socket_file` | The socket's file name; the lock, log and token files are named after it. Default `daemon.sock`. |
+| `mcp_server_name` | The name the app's MCP server reports to MCP clients. |
+| `version` | The app's version, reported in the handshake and to MCP clients, and compared on upgrades. |
+| `release_build` | Whether this is a release build, which decides how the build id is made. Default `false`; usually set from a variable the release workflow sets at compile time. |
 
-`AppIdentity` lives in `dispatcher-protocol` until that crate becomes `windlass-protocol` ([wave 2](/roadmap/#wave-2-kernel-crates-and-quarry-on-the-kernel), in progress). The MCP server and client take a `McpProduct` the same way; see [MCP](/concepts/mcp/).
+`new` uses the name for the config directory, keychain service and MCP server name. `with_config_dir`, `with_keychain_service`, `with_socket_file`, `with_mcp_server_name` and `with_release_build(_env)` change the rest. Helpers derive the rest of the names: `socket_env()`, `secret_env_prefix()`, `caller_env()`, `state_dir()`, `audit_path()`, `default_socket_path()`.
+
+Dispatcher's identity, `DISPATCHER`, reproduces its old values exactly, so nothing changed for its users. The MCP server and client take the identity inside a `McpProduct`; see [MCP](/concepts/mcp/).
 
 The protocol handshake carries the server's name, from its identity, and the protocol version, so a client can tell which app it reached. The [app mesh](/app-mesh/) needs that.
 
