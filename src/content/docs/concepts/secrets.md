@@ -11,17 +11,20 @@ Secrets never appear in workspace files, logs, `Debug` output or action outputs.
 
 ## `SecretStore`
 
-A store implements `get`, `set`, `delete` and `contains` for a `SecretKey`. A key names one value of one environment of one workspace: in an OS keychain that is service `<app>:<workspace_id>` and account `<environment>/<name>`.
+A store implements `get`, `set`, `delete` and `contains` for a `SecretKey`. A key names one value: a workspace id, a scope and a name. What the scope means is the app's: an environment (`dev`) in Dispatcher, a kind (`connections`) in Quarry. In an OS keychain that is service `<app>:<workspace_id>` and account `<scope>/<name>`.
 
-The kernel has:
+`windlass-core` has:
 
 - the `SecretStore` trait
 - `MemorySecretStore`, for tests
+- `EnvSecretStore<P>`, read-only, for CI: it reads `<SECRET_ENV_PREFIX><NAME>` (`QUARRY_SECRET_APP` for the connection `app`). An empty variable counts as missing.
 - `ChainSecretStore`, which reads from several stores in order and writes to the first writable one
 
-Handlers get the store with `cx.secret_store()`.
+The OS keychain is its own crate, `windlass-keychain`, so `windlass-core` stays free of OS dependencies. `KeychainSecretStore` uses the macOS login keychain, the Secret Service on Linux and the Credential Manager on Windows, under the identity's `keychain_service`. Tests inject a mock store instead of touching a real keychain.
 
-**Keychain stores are in the apps today.** Dispatcher's keychain store is in `dispatcher-host`, and Quarry has its own. Its environment-variable store reads `QUARRY_SECRET_<CONNECTION>` for CI. Moving a keychain store and an environment store into the kernel is open (friction item F12).
+Dispatcher and Quarry both use these stores. Quarry chains the keychain with its environment store, so `QUARRY_SECRET_*` variables work in CI.
+
+Handlers get the store with `cx.secret_store()`.
 
 ## Forwarded variables
 

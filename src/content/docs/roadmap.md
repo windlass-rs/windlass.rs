@@ -27,14 +27,18 @@ Done.
 
 ## Wave 2: kernel crates and Quarry on the kernel
 
-Now.
+Now, and nearly done. Pull requests are in [windlass-rs/dispatcher](https://github.com/windlass-rs/dispatcher/pulls).
 
 | Workstream | State |
 |---|---|
-| Move protocol, daemon and MCP into `windlass-protocol`, `windlass-daemon` and `windlass-mcp` | In progress |
-| Split out the policy rule engine, with Dispatcher's host conditions and Quarry's connection and statement-kind conditions as its two users | Planned |
-| `windlass-ui`: a GPUI app shell (window, palette, approvals panel, settings, theme) | Planned |
-| Quarry on the kernel: daemon, MCP, approvals with real targets, harness setup | Planned |
+| Move protocol, daemon and MCP into `windlass-protocol`, `windlass-daemon` and `windlass-mcp`, generic over the app's event type; `AppIdentity` lives in `windlass-protocol` | Done ([#97](https://github.com/windlass-rs/dispatcher/pull/97)) |
+| `windlass-ui`: the GPUI app shell (command palette, approval cards, status bar), used by Dispatcher's app | Done ([#94](https://github.com/windlass-rs/dispatcher/pull/94)); a settings frame and brand theme tokens are deferred |
+| The batteries every app needs: `windlass-keychain`, `windlass-cli`, the kernel's `FileAudit` with rotation and a generic environment secret store | Done ([#99](https://github.com/windlass-rs/dispatcher/pull/99)) |
+| The policy rule engine in `windlass-core`: rule files, pluggable conditions, async target resolvers, the per-call side effect, invocation ids and one way to ask | Done ([#100](https://github.com/windlass-rs/dispatcher/pull/100)) |
+| Quarry hardening: Postgres in CI, row limits enforced on the server, functions with side effects always ask, audit rotation, `query.save`/`query.list`, `connection.add` | Done ([#96](https://github.com/windlass-rs/dispatcher/pull/96)) |
+| Quarry as a daemon with MCP and interactive approvals, and known workspaces | Done ([#98](https://github.com/windlass-rs/dispatcher/pull/98)); `quarry setup` for harness config is not built, `quarry mcp config` prints snippets |
+| Quarry on the kernel's policy engine, secret stores, audit and CLI helpers; its rules are data, and SQL literals are masked in the audit log | Done ([#101](https://github.com/windlass-rs/dispatcher/pull/101)) |
+| Move the approval actions, the CLI's daemon wiring, the MCP client-config writer, the client's root, known roots and the MCP HTTP token helpers into the kernel | In progress ([#102](https://github.com/windlass-rs/dispatcher/pull/102)) |
 | A small example app that shows a new app takes about a day | Planned |
 
 ## Wave 3: Quarry desktop and v0.1
@@ -42,7 +46,7 @@ Now.
 Planned.
 
 - The Quarry desktop app: connection tree, editor with a results grid, schema browser, approvals.
-- Postgres in CI, a MySQL engine.
+- A MySQL engine. (Postgres in CI landed early, in wave 2.)
 - Quarry gets a real name, its own repository, releases and a site.
 - The [app mesh](/app-mesh/).
 

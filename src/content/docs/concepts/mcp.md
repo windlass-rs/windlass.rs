@@ -1,11 +1,9 @@
 ---
 title: MCP
-description: An MCP server generated from the registry, and an MCP client whose tools become actions. Moving into the kernel.
+description: An MCP server generated from the registry, and an MCP client whose tools become actions.
 ---
 
-:::note[Moving in]
-The MCP server and client are in Dispatcher today, as the `dispatcher-mcp` crate. Their names and rules are already configuration the app passes in: a `McpProduct` holds the identity the server and client report (`McpIdentity`), the server instructions, the tool catalog (groups, hidden actions) and where the client's config file is (`ClientConfigLocation`). Moving the crate into the kernel as `windlass-mcp` is in progress ([wave 2](/roadmap/#wave-2-kernel-crates-and-quarry-on-the-kernel)). What follows is how it works in Dispatcher.
-:::
+MCP is the `windlass-mcp` crate. An app configures it with a `McpProduct`: its [`AppIdentity`](/concepts/products/#appidentity) (the server name and version MCP clients see, and where the client's config file lives), the server instructions, the tool catalog (groups, hidden actions) and the approval hint. Dispatcher's `dispatch mcp` and Quarry's `quarry mcp` both run on it.
 
 ## The server
 
@@ -14,7 +12,7 @@ The MCP server turns the registry into tools. The tool name is the action id, th
 - **Few tools by default.** Tools are split into groups. Only the core group is listed unless the client asks for more. Fewer tools leave more of an agent's context for the work.
 - **Hidden actions.** Actions MCP callers can't use are never listed: answering approvals, secrets, and anything only the user may do.
 - **Compact.** Schemas are compact, there is no `outputSchema`, and results come back once, as compact JSON text.
-- **Transports.** stdio, where the process proxies to the daemon, and streamable HTTP on `127.0.0.1`, served by the daemon, with a bearer token and an origin check against DNS rebinding.
+- **Transports.** stdio, where the process proxies to the daemon, and streamable HTTP on `127.0.0.1`, served by the daemon, with a bearer token and an origin check against DNS rebinding. Dispatcher's daemon serves HTTP; Quarry's serves stdio only so far.
 
 ## The client
 
@@ -22,4 +20,4 @@ The app can also be an MCP client. Servers listed in a config file connect in th
 
 ## Setup helpers
 
-Dispatcher writes client configs for Claude Code, Codex, Cursor and others (`dispatch mcp config`, `dispatch setup`). How much of that becomes kernel code is open.
+Dispatcher writes client configs for Claude Code, Codex, Cursor and others, and can merge them for you after showing a diff (`dispatch mcp config --apply`, `dispatch setup`). Quarry only prints the snippets (`quarry mcp config`). Moving the config writer into `windlass-cli`, and the MCP HTTP token helpers into `windlass-mcp`, is in progress ([#102](https://github.com/windlass-rs/dispatcher/pull/102)).

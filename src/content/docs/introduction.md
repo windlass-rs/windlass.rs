@@ -26,18 +26,31 @@ Pulled out into a kernel, this lets more native, open-source apps be agent-ready
 Windlass is not released. The API changes from week to week.
 :::
 
-- **`windlass-core` exists.** It lives in the [dispatcher repository](https://github.com/windlass-rs/dispatcher/tree/main/crates/windlass-core) under `crates/windlass-core`. It is not published to crates.io. Dispatcher is built on it today.
-- **Protocol, daemon and MCP take the app's identity, and are moving in.** They are still `dispatcher-protocol`, `dispatcher-daemon` and `dispatcher-mcp`, but they no longer hard-code Dispatcher's names: the daemon and protocol take an [`AppIdentity`](/concepts/products/#appidentity), and the MCP server and client a `McpProduct`. Moving them into `windlass-protocol`, `windlass-daemon` and `windlass-mcp` is in progress ([wave 2](/roadmap/#wave-2-kernel-crates-and-quarry-on-the-kernel)).
-- **Quarry is on `main`.** The second app is [`crates/quarry-core`](https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-core) and [`crates/quarry-cli`](https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-cli), built only on `windlass-core` with its own `Product`. It has a CLI and runs embedded, without a daemon or MCP server yet.
-- **Planned:** a policy rule engine, a GPUI app shell (`windlass-ui`), the [app mesh](/app-mesh/), and a move to its own repository with crates.io releases.
+- **Seven kernel crates exist.** They live in the [dispatcher repository](https://github.com/windlass-rs/dispatcher/tree/main/crates) under `crates/windlass-*`, and none is published to crates.io. Dispatcher is built on them today.
+
+  | Crate | What it is |
+  |---|---|
+  | `windlass-core` | The action registry, approvals, the policy rule engine, audit, jobs, events, secret stores, TOML writes |
+  | `windlass-protocol` | The daemon's wire protocol, the `Backend` trait, client and server, and [`AppIdentity`](/concepts/products/#appidentity) |
+  | `windlass-daemon` | The [daemon](/concepts/daemon/)'s lifecycle: lock, socket, idle exit, upgrades |
+  | `windlass-mcp` | The [MCP](/concepts/mcp/) server and client |
+  | `windlass-keychain` | The OS keychain as a [secret store](/concepts/secrets/) |
+  | `windlass-cli` | CLI conventions: coding-agent detection, exit codes, commands only the user may run |
+  | `windlass-ui` | A GPUI app shell: command palette, approval cards, status bar |
+
+- **Quarry is on `main`.** The second app is [`crates/quarry-core`](https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-core), [`crates/quarry-cli`](https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-cli) and [`crates/quarry-daemon`](https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-daemon), with its own `Product` and `AppIdentity`. It has a CLI, its own daemon, an MCP server and interactive approvals. It has no desktop app yet.
+- **In progress:** moving the approval actions, the CLI's daemon wiring and the MCP client-config writer into the kernel, so apps stop copying them ([wave 2](/roadmap/#wave-2-kernel-crates-and-quarry-on-the-kernel)).
+- **Planned:** a small example app, the Quarry desktop app, the [app mesh](/app-mesh/), and a move to its own repository with crates.io releases.
 
 ## What's in `windlass-core`
 
 | Module | What it holds |
 |---|---|
-| `action` | `Action`, `ActionSpec`, `Registry`, `Caller`, `ApprovalPolicy`, `ApprovalBroker`, `ApprovalTarget`, audit, jobs, redaction, errors |
+| `action` | `Action`, `ActionSpec`, `Registry`, `Caller`, `Invocation` and `InvocationId`, `ApprovalPolicy`, `TargetResolver`, `ApprovalBroker`, `ApprovalTarget`, audit, jobs, redaction, errors |
+| `policy` | the rule engine: `PolicyEngine`, the `Rule` and `Condition` traits, rule files, `explain` |
 | `events` | `EventBus` and the kernel's `Event`s |
-| `secrets` | `Secret`, `SecretKey`, the `SecretStore` trait, memory and chain stores |
+| `secrets` | `Secret`, `SecretKey`, the `SecretStore` trait, memory, environment and chain stores |
+| `file_audit` | `FileAudit`: a JSON Lines audit log with rotation and masking |
 | `toml_merge` | comment-preserving TOML writes |
 | `entitlements` | the open-core seam |
 | `text` | caller labels and other shared wording |

@@ -1,11 +1,11 @@
 ---
 title: Daemon
-description: One background process per app and user serves the desktop app, the CLI and MCP clients. Moving into the kernel.
+description: One background process per app and user serves the desktop app, the CLI and MCP clients.
 ---
 
-:::note[Moving in]
-The daemon and its protocol are in Dispatcher today, as `dispatcher-daemon` and `dispatcher-protocol`. They no longer hard-code Dispatcher's names and paths: the app passes in an [`AppIdentity`](/concepts/products/#appidentity). Moving them into the kernel as `windlass-daemon` and `windlass-protocol` is in progress ([wave 2](/roadmap/#wave-2-kernel-crates-and-quarry-on-the-kernel)). What follows is how they work in Dispatcher.
-:::
+The daemon is two kernel crates: `windlass-protocol` (the wire protocol, the `Backend` trait, the client and the server loop) and `windlass-daemon` (the lifecycle). Every name and path comes from the app's [`AppIdentity`](/concepts/products/#appidentity), so Dispatcher and Quarry each run their own daemon, on their own socket.
+
+What the daemon serves, and what else it runs, is the app's: a `DaemonApp` gives it the registry and the backend, binds what the app serves besides the socket, and spawns the app's background tasks. Dispatcher's adds a file watcher, the browser bridge and the MCP HTTP endpoint. Quarry's adds nothing yet.
 
 ## One daemon, many clients
 
@@ -26,9 +26,11 @@ A long-lived per-user daemon owns the registry, background jobs and the event bu
 ## Lifecycle
 
 - The app or CLI starts the daemon on demand when its socket doesn't answer.
-- A lock file keeps it to one per user.
-- It keeps running while there are jobs or clients, and exits after an idle timeout.
+- A lock file keeps it to one per user and app.
+- It keeps running while there are clients, jobs, pending approvals or app work, and exits after an idle timeout.
 - A client of another build replaces an outdated, idle daemon.
+
+The CLI side of this (spawning, connecting, `daemon start|stop|status`, the approvals console) is still in each app's CLI. Moving it into `windlass-cli` is in progress ([#102](https://github.com/windlass-rs/dispatcher/pull/102)).
 
 ## Embedded mode
 
