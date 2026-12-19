@@ -47,7 +47,7 @@ An action can also ask on its own. `Action::always_ask` returns `Some(what)` whe
 
 ## The rule engine
 
-Most apps don't write a policy by hand. `windlass_core::policy` holds a rule engine, `PolicyEngine<R: Rule>`, and an app wraps it with its prompts and grant scopes. Dispatcher and Quarry both do.
+Most apps don't write a policy by hand. `windlass_core::policy` holds a rule engine, `PolicyEngine<R: Rule>`, and `EnginePolicy<R>` turns it into the registry's `ApprovalPolicy` (see [below](#enginepolicy)). Quarry and the [notes example](/build-an-app/) use both; Dispatcher has its own adapter around the same engine.
 
 A rule matches the caller (`any-agent`, `mcp:<client>`, `agent-cli:<harness>`, ...), the action (an id or a `prefix*` glob) and the call's effective side effect, plus conditions the app plugs in, and decides `allow`, `ask` or `deny`. The first rule that matches decides, in this order:
 
@@ -57,7 +57,7 @@ A rule matches the caller (`any-agent`, `mcp:<client>`, `agent-cli:<harness>`, .
 
 A policy file committed in a workspace is checked on its own and can only make the result stricter. The user's own clients act for the user, so no rule applies to them. The engine reloads files when they change, adds and removes rules without losing comments, and explains a decision (`explain`: every rule checked, and why it didn't match).
 
-An app owns its rule type, and with it the file format. It implements `Rule`, and each condition key it supports becomes a `Condition` over its resolved target. Quarry's rules add `connection`, `kind` (`read`, `write`, `ddl`, `unknown`), `tags` and `workspace`; Dispatcher's add host, environment and method. Quarry's built-in rules, as a file:
+An app owns its rule type, and with it the file format. Quarry's rules add `connection`, `kind` (`read`, `write`, `ddl`, `unknown`), `tags` and `workspace`; Dispatcher's add host, environment and method. Quarry's built-in rules, as a file:
 
 ```toml
 [[rule]]
@@ -74,6 +74,50 @@ decision = "allow"
 note = "reads run read-only"
 ```
 
+### Rule types and conditions
+
+`policy_rule!` writes a rule type: one plain struct with the kernel's keys (`id`, `note`, `caller`, `action`, `effect`, `decision`, `allow_session`) plus the app's own, and `deny_unknown_fields`, so a typo in a policy file is an error with its line and column. The app then implements `Rule`: its target type, and a `Condition` for each of its keys that is set. The notes example's:
+
+```rust
+windlass_core::policy_rule! {
+    pub struct NoteRule {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub workspace: Option<WorkspaceMatch>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub tags: Option<Vec<String>>,
+    }
+}
+```
+
+A condition is declared once and does three things:
+
+- `check` matches the call's subject (caller, action, effect, target), or says why not. `policy.test` shows those reasons.
+- `describe` says it in words for rule listings (`tagged private`).
+- `explain`, optional, says why this call matched when that is more useful than the rule's note: which workspace isn't approved, and the command that approves it. The deciding rule's first explaining condition becomes the reason a denial or prompt shows.
+
+Writing a rule back into a policy file needs nothing more: the kernel serializes the rule's own keys, after the kernel's. A product whose kernel keys need their own documentation (Dispatcher's, with its published schema) can still implement `RuleFields` by hand.
+
+### `EnginePolicy`
+
+`EnginePolicy<R>` does what every app used to write around the engine: run the resolvers for agents' calls, build the subject, evaluate, and turn the result into a `Decision`. A deny says "<caller> cannot run <action>: <reason>". An ask carries the prompt, what "allow for session" covers (the action, unless the rule says `allow_session = false`), and the deciding rule, its reason and the target. The user's own clients run anything, and their calls aren't resolved.
+
+```rust
+EnginePolicy::new(PolicyEngine::from_rule_files(FIXED_RULES, BUILTIN_RULES).with_file(path))
+    .hooks(Words)
+    .resolve(&["note.get", "note.create" /* ... */], ResolveFn(resolve))
+```
+
+The app's words come in through `PolicyHooks`, and every hook has a default: `prompt` ("<caller> wants to run <action>"), `reason`, `grant_key` (remember a grant for one target, such as one connection, instead of the whole action), `hand_off` (what the handler gets back from `approved_target`) and `caller_label`. The notes example overrides only the prompt. Quarry overrides the prompt, three reasons, the grant key and the hand-off.
+
+`EnginePolicy` shares the engine with the actions as a service, so they can ask it too:
+
+- **`PolicyEngine::allows(caller, action, effect, target)`**: whether the rules would let the call through (an ask counts as allowed).
+- **`PolicyEngine::visible(caller, action, effect, items, target)`**: the items the caller may see. An action that lists or searches many items keeps only those the rules wouldn't deny the read action on, so a rule that hides one item from `note.get` hides it from `note.list` and `note.search` too.
+
+### `policy.rules` and `policy.test`
+
+`register_policy_actions::<P, R>` adds two read-only actions for any app on `EnginePolicy`: `policy.rules` lists the rules in the order they are checked, with their source, and `policy.test` explains a call (every rule checked, and why it didn't match). `policy.test` reads action titles and side effects from the registry's `ActionCatalog` service. Both are for the user: `policy.test` resolves any workspace it is given, so an app denies `policy.*` to agents in its fixed rules. With `windlass-cli`'s standard commands they are `<app> policy rules` and `<app> policy test`.
+
 ## Approvals
 
 The `ApprovalBroker` parks a call the policy wants confirmed until someone answers with `respond`:
@@ -82,7 +126,7 @@ The `ApprovalBroker` parks a call the policy wants confirmed until someone answe
 - `allow_session` runs it and remembers a grant for the same caller (and scope) until the broker is dropped, which is a daemon restart. Grants can be listed and revoked.
 - `deny` fails the call with `denied`.
 
-Apps answer through four actions, `approval.list`, `approval.respond`, `approval.grants` and `approval.revoke`. Each app's fixed rules keep them for the user's own clients. Today each app registers its own copy; moving them into the kernel is in progress ([#102](https://github.com/windlass-rs/dispatcher/pull/102)).
+Apps answer through four kernel actions, `approval.list`, `approval.respond`, `approval.grants` and `approval.revoke`, registered with `register_approval_actions` (or `register_approval_actions_adjusted`, to adjust their specs). Agents never answer approvals: the registry denies `approval.*` to every agent, whatever the policy says. With `windlass-cli`'s standard commands the console is `<app> approvals list|watch|allow|deny|grants|revoke`.
 
 Nobody answering within the timeout (10 minutes by default) is a denial. In `NoResponder` mode, used when nothing can answer (an embedded CLI run), asks are denied at once with the product's message, and session grants still apply. Without a broker at all, an ask fails with `approval_required`.
 
@@ -103,4 +147,4 @@ The last step closes a time-of-check to time-of-use gap. If a saved query or a c
 
 The registry hands one `AuditRecord` per call to the `AuditSink` you install: time, caller, action, input, outcome, duration, the effective side effect and the invocation id. The input is as the caller sent it. The default sink, `NoopAudit`, discards records.
 
-`windlass_core::file_audit::FileAudit` is the sink both apps use: an append-only JSON Lines file, written on a background thread, rotated by size (10 MB, three old files kept by default), mode 0600 on Unix. The app chooses which records it keeps, how inputs are masked (for every action or per action) and where the file lives, usually `AppIdentity::audit_path`. Quarry also replaces the string and number literals in SQL with `?` before it writes them, so `ALTER ROLE app PASSWORD 'secret'` is logged as `ALTER ROLE app PASSWORD ?`. Approvals still show the SQL as written: the user must see what they approve.
+`windlass_core::file_audit::FileAudit` is the sink every app uses: an append-only JSON Lines file, written on a background thread, rotated by size (10 MB, three old files kept by default), mode 0600 on Unix. The app chooses which records it keeps, how inputs are masked (for every action or per action) and where the file lives, usually `AppIdentity::audit_log_path` (`audit_path`, with a `<PREFIX>_AUDIT_LOG` override). Quarry also replaces the string and number literals in SQL with `?` before it writes them, so `ALTER ROLE app PASSWORD 'secret'` is logged as `ALTER ROLE app PASSWORD ?`. Approvals still show the SQL as written: the user must see what they approve.

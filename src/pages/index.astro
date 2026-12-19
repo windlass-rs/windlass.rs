@@ -98,27 +98,32 @@ const kernel = [
   {
     name: 'windlass-core',
     state: 'exists',
-    what: 'Action registry, approval broker, session grants, jobs, event bus, secret stores (memory, environment, chain), a JSON Lines audit log with rotation, comment-preserving TOML writes, entitlements.',
+    what: 'Action registry, approval broker and the approval.* actions, session grants, jobs, event bus, secret stores (memory, environment, chain), a JSON Lines audit log with rotation, approved workspace roots, comment-preserving TOML writes, entitlements.',
   },
   {
     name: 'windlass_core::policy',
     state: 'exists',
-    what: 'The rule engine: rule files (caller, action glob, side effect, decision; first match wins) with conditions each app plugs in, target resolvers that run before the policy, the per-call side effect and invocation ids.',
+    what: 'Declarative policies: rule files (caller, action glob, side effect, decision; first match wins) with conditions each app declares once through policy_rule!, target resolvers, EnginePolicy as the approval policy, visible() to filter listings, and the policy.rules and policy.test actions.',
   },
   {
     name: 'windlass-protocol, windlass-daemon',
     state: 'exists',
-    what: 'The background daemon and its socket protocol, parameterized by an AppIdentity. Dispatcher and Quarry each run their own daemon on them.',
+    what: 'The background daemon and its socket protocol, parameterized by an AppIdentity, with client roots in the handshake. RegistryApp is a ready daemon over a registry, optionally serving MCP over HTTP.',
   },
   {
     name: 'windlass-mcp',
     state: 'exists',
-    what: 'An MCP server generated from the registry (stdio and streamable HTTP), and an MCP client whose tools become actions. Configured per app by a McpProduct.',
+    what: 'An MCP server generated from the registry (stdio, and streamable HTTP with ?root=), and an MCP client whose tools become actions. Configured per app by a McpProduct.',
   },
   {
-    name: 'windlass-keychain, windlass-cli',
+    name: 'windlass-cli',
     state: 'exists',
-    what: 'The OS keychain as a secret store. CLI conventions: coding-agent detection, exit codes, commands only the user may run.',
+    what: 'The standard runtime: an app implements AppRuntime and gets daemon, approvals, policy, mcp, mcp config, setup, actions, call and completions as clap subcommands, plus run_main, coding-agent detection and exit codes.',
+  },
+  {
+    name: 'windlass-keychain',
+    state: 'exists',
+    what: 'The OS keychain as a secret store.',
   },
   {
     name: 'windlass-ui',
@@ -126,9 +131,9 @@ const kernel = [
     what: 'A GPUI app shell: command palette, approval cards, status bar. Dispatcher\'s app uses it. Settings and theme tokens come later.',
   },
   {
-    name: 'approvals, CLI daemon wiring, MCP config',
-    state: 'in progress',
-    what: 'The approval actions, the CLI\'s daemon and approvals commands, the MCP client-config writer and known workspace roots, moving into the kernel so apps stop copying them.',
+    name: 'generic workspace',
+    state: 'planned',
+    what: 'A directory of TOML files in git, root discovery, concurrent-edit checks and the file watcher, so apps describe only their file kinds.',
   },
 ];
 
@@ -142,14 +147,14 @@ const waves = [
   {
     n: '2',
     name: 'Kernel crates',
-    state: 'now',
-    body: 'Done: windlass-protocol, windlass-daemon and windlass-mcp; the policy rule engine; windlass-keychain and windlass-cli; windlass-ui; Quarry on the kernel, with a daemon, MCP and approvals. In progress: the last pieces Quarry had to copy. Still to do: a small example app.',
+    state: 'done',
+    body: 'windlass-protocol, windlass-daemon and windlass-mcp; the policy rule engine; windlass-keychain and windlass-cli; windlass-ui; Quarry on the kernel, with a daemon, MCP and approvals; a notes app as the worked example.',
   },
   {
     n: '3',
-    name: 'Quarry desktop',
-    state: 'planned',
-    body: 'The Quarry GPUI app, its own repo and release. The app mesh: discovery, one approvals inbox, an optional single MCP entry.',
+    name: 'Domain-only apps, Quarry desktop',
+    state: 'now',
+    body: 'Done: declarative policies and a standard CLI, daemon and MCP runtime, so apps are mostly their domain. Next: a generic workspace, the Quarry GPUI app, its repo and release, and the app mesh.',
   },
   {
     n: '4',
@@ -265,8 +270,8 @@ const githubIcon =
           <h2 id="kernel">What exists today</h2>
           <p>
             Seven <code>windlass-*</code> crates exist. They live in the{' '}
-            <a href={KERNEL_REPO}>dispatcher repository</a> and are not published. Dispatcher and Quarry are built
-            on them.
+            <a href={KERNEL_REPO}>dispatcher repository</a> and are not published. Dispatcher, Quarry and the notes
+            example are built on them.
           </p>
         </div>
         <ul class="rows" role="list">
@@ -285,9 +290,12 @@ const githubIcon =
       <section class="wrap section" aria-labelledby="apps">
         <div class="section-head">
           <h2 id="apps">Apps built on Windlass</h2>
-          <p>The kernel is extracted from two apps at once, so each API has two users before it is called stable.</p>
+          <p>
+            The kernel is extracted from two apps at once, so each API has two users before it is called stable. A third,
+            small one shows what a new app takes. <a href="/apps/">All apps</a>
+          </p>
         </div>
-        <ul class="grid two-col" role="list">
+        <ul class="grid three-col" role="list">
           <li>
             <a href="https://dispatche.rs">
               <span class="cell-head">
@@ -310,10 +318,24 @@ const githubIcon =
               <span class="cell-desc">
                 A database client. SQLite and Postgres for now, with a CLI, a daemon and an MCP server. Statements are
                 classified as read, write or DDL; agents may read, writes and DDL ask, and connections tagged
-                <code>prod</code> always ask. Its rules are a policy file on the kernel's engine. A spike on
-                <code>main</code>. Not released.
+                <code>prod</code> always ask. Its rules are policy files on the kernel's engine. On <code>main</code>,
+                not released; its site will be quarry.windlass.rs.
               </span>
               <span class="mono cell-link">crates/quarry-core</span>
+            </a>
+          </li>
+          <li>
+            <a href="/build-an-app/">
+              <span class="cell-head">
+                <span class="app-name">Notes</span>
+                <span class="mono state">example</span>
+              </span>
+              <span class="cell-desc">
+                Markdown notes with a CLI, a daemon, MCP and a policy that keeps notes tagged <code>private</code> from
+                every agent, built only on windlass-* crates. About 1,150 lines; the glue for CLI, daemon and MCP is
+                about 85. The app the build guide walks through.
+              </span>
+              <span class="mono cell-link">examples/notes</span>
             </a>
           </li>
         </ul>
@@ -612,6 +634,9 @@ const githubIcon =
   .grid.two-col {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .grid.three-col {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .grid li {
     background: var(--wl-page);
     display: flex;
@@ -674,6 +699,11 @@ const githubIcon =
   @media (max-width: 64rem) {
     .grid.four {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 56rem) {
+    .grid.three-col {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
   @media (max-width: 40rem) {

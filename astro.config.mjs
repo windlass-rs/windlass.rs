@@ -54,7 +54,7 @@ export default defineConfig({
         },
       },
       sidebar: [
-        { label: 'Start here', items: ['introduction'] },
+        { label: 'Start here', items: ['introduction', 'principles', 'apps'] },
         {
           label: 'Concepts',
           items: [

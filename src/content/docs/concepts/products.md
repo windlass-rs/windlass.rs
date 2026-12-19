@@ -32,6 +32,15 @@ impl Product for Quarry {
 | `caller_label` | How prompts name a caller ("Claude Code (via the CLI)"). Has a default. |
 | `redact_input` | How approvals mask an input. Has a default. |
 
+An app whose approvals are answered in a terminal (`<program> approvals watch`) can have the kernel write the five texts:
+
+```rust
+impl Product for Notes {
+    type Event = windlass_core::events::Event;
+    windlass_core::cli_product_texts!(program: "notes", env_prefix: "NOTES");
+}
+```
+
 `Registry`, `RegistryBuilder` and `ApprovalBroker` take the product as a type parameter. Apps usually name them with aliases:
 
 ```rust
@@ -66,6 +75,16 @@ pub const QUARRY: AppIdentity =
 | `release_build` | Whether this is a release build, which decides how the build id is made. Default `false`; usually set from a variable the release workflow sets at compile time. |
 
 `new` uses the name for the config directory, keychain service and MCP server name. `with_config_dir`, `with_keychain_service`, `with_socket_file`, `with_mcp_server_name` and `with_release_build(_env)` change the rest. Helpers derive the rest of the names: `socket_env()`, `secret_env_prefix()`, `caller_env()`, `state_dir()`, `audit_path()`, `default_socket_path()`.
+
+Paths with an override: each is `$<PREFIX>_<SUFFIX>` when that is set and not empty, else a default location.
+
+| Helper | Override | Default |
+|---|---|---|
+| `policy_path()` | `<PREFIX>_POLICY_FILE` | `policy.toml` in the app's config directory |
+| `audit_log_path()` | `<PREFIX>_AUDIT_LOG` | `audit.jsonl` in the state directory |
+| `known_roots_path()` | `<PREFIX>_KNOWN_ROOTS` | `known-roots.json` in the app's config directory |
+| `config_file(suffix, file)` | `<PREFIX>_<suffix>` | `file` in the app's config directory |
+| `state_file(suffix, file)` | `<PREFIX>_<suffix>` | `file` in the state directory |
 
 Dispatcher's identity, `DISPATCHER`, reproduces its old values exactly, so nothing changed for its users. The MCP server and client take the identity inside a `McpProduct`; see [MCP](/concepts/mcp/).
 
