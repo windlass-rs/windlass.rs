@@ -18,7 +18,7 @@ Windlass is extracted from [Dispatcher](https://dispatche.rs), an HTTP client th
 - comment-preserving TOML writes
 - a background daemon and an MCP server generated from the registry
 
-Pulled out into a kernel, this lets more native, open-source apps be agent-ready from day one. The second app is a database client, codename [Quarry](/build-an-app/).
+Pulled out into a kernel, this lets more native, open-source apps be agent-ready from day one. The second app is [Quarry](/build-an-app/), a database client.
 
 ## Status
 
