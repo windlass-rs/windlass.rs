@@ -1,6 +1,6 @@
 ---
 title: Products and identity
-description: What differs between apps comes in through one Product type today, and one AppIdentity value later.
+description: What differs between apps comes in through one Product type and one AppIdentity value.
 ---
 
 The kernel names no product. What differs between apps comes in from the outside.
@@ -40,11 +40,23 @@ pub type RegistryBuilder = windlass_core::action::RegistryBuilder<Quarry>;
 pub type ApprovalBroker = windlass_core::action::ApprovalBroker<Quarry>;
 ```
 
-## `AppIdentity` (planned)
+## `AppIdentity`
 
-The daemon, protocol and MCP server still have Dispatcher's names in them: socket and lock paths, config directory, environment variable prefix, keychain service prefix, MCP server name. Wave 1 replaces those with one `AppIdentity` value the app passes in. Dispatcher's identity reproduces today's values exactly, so nothing changes for its users.
+The daemon and protocol take every product-specific name from one `AppIdentity` value the app passes in: machine and display names, config directory, environment variable prefix, keychain service prefix, socket file name, MCP server name and version. It is `const`-constructible, so an app defines it as a `const`:
 
-The plan also makes the protocol handshake carry the app identity and protocol version, so a client can tell which app it reached. The [app mesh](/app-mesh/) needs that.
+```rust
+use dispatcher_protocol::AppIdentity;
+
+const QUARRY: AppIdentity =
+    AppIdentity::new("quarry", "Quarry", "QUARRY", env!("CARGO_PKG_VERSION"));
+assert_eq!(QUARRY.socket_env(), "QUARRY_SOCKET");
+```
+
+`new` uses the name for the config directory, keychain service and MCP server name, and `daemon.sock` for the socket; `with_config_dir`, `with_keychain_service`, `with_socket_file` and `with_mcp_server_name` change them. Dispatcher's identity, `DISPATCHER`, reproduces its old values exactly, so nothing changed for its users. Quarry doesn't use one yet: it runs embedded, without a daemon.
+
+`AppIdentity` lives in `dispatcher-protocol` until that crate becomes `windlass-protocol` ([wave 2](/roadmap/#wave-2-kernel-crates-and-quarry-on-the-kernel), in progress). The MCP server and client take a `McpProduct` the same way; see [MCP](/concepts/mcp/).
+
+The protocol handshake carries the server's name, from its identity, and the protocol version, so a client can tell which app it reached. The [app mesh](/app-mesh/) needs that.
 
 ## Open core
 

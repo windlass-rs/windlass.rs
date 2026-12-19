@@ -4,7 +4,7 @@ description: One background process per app and user serves the desktop app, the
 ---
 
 :::note[Moving in]
-The daemon and its protocol are in Dispatcher today, as `dispatcher-daemon` and `dispatcher-protocol`. Wave 1 replaces their hard-coded names and paths with an `AppIdentity`. Wave 2 moves them into the kernel as `windlass-daemon` and `windlass-protocol`. What follows is how they work in Dispatcher.
+The daemon and its protocol are in Dispatcher today, as `dispatcher-daemon` and `dispatcher-protocol`. They no longer hard-code Dispatcher's names and paths: the app passes in an [`AppIdentity`](/concepts/products/#appidentity). Moving them into the kernel as `windlass-daemon` and `windlass-protocol` is in progress ([wave 2](/roadmap/#wave-2-kernel-crates-and-quarry-on-the-kernel)). What follows is how they work in Dispatcher.
 :::
 
 ## One daemon, many clients

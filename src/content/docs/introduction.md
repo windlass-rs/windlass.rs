@@ -27,7 +27,8 @@ Windlass is not released. The API changes from week to week.
 :::
 
 - **`windlass-core` exists.** It lives in the [dispatcher repository](https://github.com/windlass-rs/dispatcher/tree/main/crates/windlass-core) under `crates/windlass-core`. It is not published to crates.io. Dispatcher is built on it today.
-- **Protocol, daemon and MCP are moving in.** Today they are `dispatcher-protocol`, `dispatcher-daemon` and `dispatcher-mcp`. They become `windlass-protocol`, `windlass-daemon` and `windlass-mcp` in [wave 2](/roadmap/).
+- **Protocol, daemon and MCP take the app's identity, and are moving in.** They are still `dispatcher-protocol`, `dispatcher-daemon` and `dispatcher-mcp`, but they no longer hard-code Dispatcher's names: the daemon and protocol take an [`AppIdentity`](/concepts/products/#appidentity), and the MCP server and client a `McpProduct`. Moving them into `windlass-protocol`, `windlass-daemon` and `windlass-mcp` is in progress ([wave 2](/roadmap/#wave-2-kernel-crates-and-quarry-on-the-kernel)).
+- **Quarry is on `main`.** The second app is [`crates/quarry-core`](https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-core) and [`crates/quarry-cli`](https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-cli), built only on `windlass-core` with its own `Product`. It has a CLI and runs embedded, without a daemon or MCP server yet.
 - **Planned:** a policy rule engine, a GPUI app shell (`windlass-ui`), the [app mesh](/app-mesh/), and a move to its own repository with crates.io releases.
 
 ## What's in `windlass-core`

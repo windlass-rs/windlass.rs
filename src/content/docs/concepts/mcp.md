@@ -4,7 +4,7 @@ description: An MCP server generated from the registry, and an MCP client whose 
 ---
 
 :::note[Moving in]
-The MCP server and client are in Dispatcher today, as the `dispatcher-mcp` crate. Wave 1 makes its names and rules configuration the app passes in. Wave 2 moves it into the kernel as `windlass-mcp`. What follows is how it works in Dispatcher.
+The MCP server and client are in Dispatcher today, as the `dispatcher-mcp` crate. Their names and rules are already configuration the app passes in: a `McpProduct` holds the identity the server and client report (`McpIdentity`), the server instructions, the tool catalog (groups, hidden actions) and where the client's config file is (`ClientConfigLocation`). Moving the crate into the kernel as `windlass-mcp` is in progress ([wave 2](/roadmap/#wave-2-kernel-crates-and-quarry-on-the-kernel)). What follows is how it works in Dispatcher.
 :::
 
 ## The server

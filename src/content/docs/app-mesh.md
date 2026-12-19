@@ -4,7 +4,7 @@ description: How Windlass apps on the same computer will find each other and sha
 ---
 
 :::note[Planned]
-Nothing on this page is built yet. It is the convention the plan sets out for wave 3. Waves 1 and 2 only make sure the protocol handshake carries the app identity and protocol version, so a client can tell which app it reached.
+Nothing on this page is built yet. It is the convention the plan sets out for wave 3. What exists is the groundwork from wave 1: the protocol handshake carries the app's name, from its `AppIdentity`, and the protocol version, so a client can tell which app it reached.
 :::
 
 Several Windlass apps can run on the same computer: Dispatcher, Quarry, later others. Each keeps its own daemon, its own version and its own keychain items. There is no shared process. Windlass defines how they cooperate.
