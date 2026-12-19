@@ -9,7 +9,7 @@ description: How an app is put together on Windlass today, based on Quarry. The 
 
 ## Today: depend on it by path or git
 
-`windlass-core` lives in the [dispatcher repository](https://github.com/windlass-rs/dispatcher/tree/main/crates/windlass-core). Quarry, the second app, is a crate in the same workspace. An app outside it would depend on the crate by git, pinned to a commit. A small example app that shows a new product takes about a day (identity, two actions, CLI, MCP) is planned for wave 2.
+`windlass-core` lives in the [dispatcher repository](https://github.com/windlass-rs/dispatcher/tree/main/crates/windlass-core). Quarry, the second app, is two crates in the same workspace ([`quarry-core`](https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-core) and [`quarry-cli`](https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-cli)). An app outside it would depend on the crate by git, pinned to a commit. A small example app that shows a new product takes about a day (identity, two actions, CLI, MCP) is planned for wave 2.
 
 ## The outline
 
@@ -84,4 +84,4 @@ Quarry runs embedded only so far. With no daemon there is no approval broker, so
 
 ## What still feels rough
 
-Quarry keeps a list of every place the kernel got in its way: [`docs/plans/quarry-friction.md`](https://github.com/windlass-rs/dispatcher/blob/quarry/spike/docs/plans/quarry-friction.md) on the `quarry/spike` branch. Open items include an invocation id, async target resolution with access to services, a reusable rule engine, per-call side effects, and keychain and environment stores in the kernel.
+Quarry keeps a list of every place the kernel got in its way: [`docs/plans/quarry-friction.md`](https://github.com/windlass-rs/dispatcher/blob/main/docs/plans/quarry-friction.md). Open items include an invocation id, async target resolution with access to services, a reusable rule engine, per-call side effects, and keychain and environment stores in the kernel.

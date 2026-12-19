@@ -102,13 +102,13 @@ const kernel = [
   },
   {
     name: 'windlass-protocol, windlass-daemon',
-    state: 'moving in',
-    what: 'The background daemon and its socket protocol. Today they are dispatcher-protocol and dispatcher-daemon.',
+    state: 'in progress',
+    what: 'The background daemon and its socket protocol. Today they are dispatcher-protocol and dispatcher-daemon, parameterized by an AppIdentity.',
   },
   {
     name: 'windlass-mcp',
-    state: 'moving in',
-    what: 'An MCP server generated from the registry, and an MCP client. Today it is dispatcher-mcp.',
+    state: 'in progress',
+    what: 'An MCP server generated from the registry, and an MCP client. Today it is dispatcher-mcp, configured per app by a McpProduct.',
   },
   {
     name: 'policy rule engine',
@@ -126,14 +126,14 @@ const waves = [
   {
     n: '1',
     name: 'Seams and a second user',
-    state: 'now',
-    body: 'Extract windlass-core from Dispatcher (done). Make protocol, daemon and MCP take an app identity. Build the Quarry spike on the kernel and list where it felt HTTP-shaped.',
+    state: 'done',
+    body: 'Extracted windlass-core from Dispatcher. Made protocol, daemon and MCP take an app identity. Built the Quarry spike on the kernel and listed where it felt HTTP-shaped.',
   },
   {
     n: '2',
     name: 'Kernel crates',
-    state: 'planned',
-    body: 'Move protocol, daemon and MCP into windlass-* crates. Split out the policy rule engine. Start windlass-ui. Put Quarry on the kernel. Ship a small example app.',
+    state: 'now',
+    body: 'Move protocol, daemon and MCP into windlass-* crates (in progress). Split out the policy rule engine. Start windlass-ui. Put Quarry on the kernel. Ship a small example app.',
   },
   {
     n: '3',
@@ -292,18 +292,18 @@ const githubIcon =
             </a>
           </li>
           <li>
-            <div class="cell">
+            <a href="https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-core">
               <span class="cell-head">
                 <span class="app-name">Quarry <span class="muted">(codename)</span></span>
                 <span class="mono state state-moving-in">in progress</span>
               </span>
               <span class="cell-desc">
                 A database client. SQLite and Postgres for now, with a CLI. Statements are classified as read, write or
-                DDL; agents may read, writes and DDL ask, and connections tagged <code>prod</code> always ask. A spike,
-                built only on <code>windlass-core</code>.
+                DDL; agents may read, writes and DDL ask, and connections tagged <code>prod</code> always ask. A spike on
+                <code>main</code>, built only on <code>windlass-core</code>. Not released.
               </span>
-              <span class="mono cell-link">not released</span>
-            </div>
+              <span class="mono cell-link">crates/quarry-core</span>
+            </a>
           </li>
         </ul>
       </section>
@@ -323,7 +323,7 @@ const githubIcon =
                 <span class="mono wave-n">Wave {w.n}</span>
                 <span class="wave-name">
                   {w.name}
-                  <span class:list={['mono', 'state', w.state === 'now' ? 'state-exists' : 'state-planned']}>{w.state}</span>
+                  <span class:list={['mono', 'state', w.state === 'planned' ? 'state-planned' : 'state-exists']}>{w.state}</span>
                 </span>
                 <span class="cell-desc">{w.body}</span>
               </li>
@@ -694,7 +694,8 @@ const githubIcon =
     border-color: var(--wl-signal);
     background: var(--wl-signal);
   }
-  .state-moving-in::before {
+  .state-moving-in::before,
+  .state-in-progress::before {
     background: linear-gradient(90deg, var(--wl-muted) 50%, transparent 50%);
   }
 
