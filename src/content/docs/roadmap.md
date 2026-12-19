@@ -47,7 +47,7 @@ Planned.
 
 - The Quarry desktop app: connection tree, editor with a results grid, schema browser, approvals.
 - A MySQL engine. (Postgres in CI landed early, in wave 2.)
-- Quarry gets a real name, its own repository, releases and a site.
+- Quarry gets its own repository (`windlass-rs/quarry`), releases and a site.
 - The [app mesh](/app-mesh/).
 
 ## Wave 4: Windlass on its own
