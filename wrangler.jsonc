@@ -1,8 +1,14 @@
-// Cloudflare Workers static assets for windlass.rs. Not deployed yet: a
-// deploy job comes once the domain is set up (see README.md).
+// Cloudflare Workers static assets for https://windlass.rs. Deployed with
+// `pnpm build && npx wrangler deploy` (see README.md). The custom domains
+// below attach the Worker to the windlass.rs zone; Cloudflare creates their
+// DNS records and certificates.
 {
   "name": "windlass-rs-site",
   "compatibility_date": "2026-12-01",
+  "routes": [
+    { "pattern": "windlass.rs", "custom_domain": true },
+    { "pattern": "www.windlass.rs", "custom_domain": true }
+  ],
   "assets": {
     "directory": "./dist",
     // Unknown paths get dist/404.html with a 404 status.

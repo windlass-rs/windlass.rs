@@ -34,7 +34,7 @@ Keep every claim checkable against the code in the dispatcher repository. Mark w
 
 ## Deploy
 
-Not deployed yet. `wrangler.jsonc` describes Cloudflare Workers static assets serving `dist/`. A deploy job comes when the windlass.rs domain is set up.
+The site is Cloudflare Workers static assets serving `dist/`, attached to `windlass.rs` and `www.windlass.rs` as custom domains (`wrangler.jsonc`). Deploy with `pnpm build && npx wrangler deploy`. A deploy job on merge comes once the org has a `CLOUDFLARE_API_TOKEN` secret.
 
 ## License
 
