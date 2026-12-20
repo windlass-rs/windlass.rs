@@ -1,9 +1,9 @@
 ---
 title: Desktop app
-description: windlass-ui, the GPUI app shell, the daemon-first AppConnection, the settings frame, the data grid and the approval cards.
+description: windlass-ui, the GPUI app shell, the daemon-first AppConnection, the settings frame, the data grid, the diff view and the approval cards.
 ---
 
-A Windlass desktop app is one more client of the app's actions, next to the CLI and MCP. `windlass-ui` is the shell every app's window shares, on GPUI. Dispatcher's app and Quarry's desktop app both run on it. Nothing in it names a product.
+A Windlass desktop app is one more client of the app's actions, next to the CLI and MCP. `windlass-ui` is the shell every app's window shares, on GPUI. Dispatcher's app and the Quarry and Capstan desktop apps run on it. Nothing in it names a product.
 
 ## `AppConnection`: the daemon first
 
@@ -43,7 +43,8 @@ Dispatcher's app runs on the same `AppConnection` but keeps its own Settings win
 
 | Module | What it is |
 |---|---|
-| `approvals` | The approval cards: one per pending approval, from `ApprovalRequested` events and `approval.list`, gone on `ApprovalResolved` whoever answered. The buttons call `approval.respond` as the window's caller. The app's `ApprovalPresenter` adds what only it knows: caller labels, labelled details from the target (a connection, a statement kind, a production tag in the warning color) and confirmations. |
+| `approvals` | The approval cards: one per pending approval, from `ApprovalRequested` events and `approval.list`, gone on `ApprovalResolved` whoever answered. The buttons call `approval.respond` as the window's caller. The app's `ApprovalPresenter` adds what only it knows: caller labels, labelled details from the target (a connection, a statement kind, a production tag in the warning color), confirmations, and with `diff` a unified diff of what the call would change, drawn on the card. |
+| `diff` | A read-only unified diff view: lines classified (headers, hunks, additions in green, removals in red) and drawn in a scrolling monospace box. The text is the app's own, so whatever it masked stays masked. `ui::open_diff_confirm_dialog` shows a diff in a confirm dialog. |
 | `palette` | The command palette: the registry's actions plus the app's UI-only commands, behind a fuzzy filter. |
 | `grid` | A data grid's model (columns and rows of JSON values, copies as TSV or JSON) and a virtualized grid widget for it. |
 | `status` | Status-bar pieces: the lamp that says where actions run, the pending-approvals badge. |
@@ -57,4 +58,4 @@ The kernel also has `workspace.list` (`windlass_core::known_roots`): the workspa
 
 The desktop app doesn't change state itself. Running a query, saving one or answering an approval is an action, so the CLI and agents can do the same through the same policy and audit. If the window needs something no action does, the app adds the action first.
 
-[Build an app](/build-an-app/#12-a-desktop-app-optional) shows the connection and the settings for Notes. Quarry's app is the full example: [`crates/quarry-app`](https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-app).
+[Build an app](/build-an-app/#12-a-desktop-app-optional) shows the connection and the settings for Notes. Quarry's app is the full example: [`crates/quarry-app`](https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-app). Capstan's, [`crates/capstan-app`](https://github.com/windlass-rs/dispatcher/tree/main/crates/capstan-app), uses the diff view twice: an agent's `resource.apply` shows its masked diff on the approval card, and the user's own apply shows the dry run's diff first, then confirms with the same diff.

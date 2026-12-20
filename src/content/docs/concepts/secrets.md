@@ -34,4 +34,16 @@ A daemon serves many shells, each with its own environment. A client may forward
 
 The policies of Dispatcher, Quarry and Capstan deny agents and MCP clients every `secret.*` action: only the user sets secrets. Approvals and audit lines mask inputs (see [Callers and approvals](/concepts/approvals/#approvals)).
 
-Keeping a secret out of an agent's view isn't enough if the agent can choose where it is sent. A secret that belongs to something a workspace file describes, such as a database password and the connection file that names the server, should be bound to what the user confirmed. The kernel's [`TrustedFingerprints`](/concepts/approvals/#what-the-user-confirmed) does that, and Quarry uses it for passwords and Neon API keys. Binding Dispatcher's secrets to hosts is in progress. See the [threat model](/security/).
+Keeping a secret out of an agent's view isn't enough if the agent can choose where it is sent. A secret that belongs to something a workspace file describes, such as a database password and the connection file that names the server, should be bound to what the user confirmed. The kernel's [`TrustedFingerprints`](/concepts/approvals/#what-the-user-confirmed) does that, and Quarry uses it for passwords and Neon API keys. See the [threat model](/security/).
+
+## Where a secret may go
+
+Dispatcher binds each workspace secret to the origins (scheme, host and port) the user's own sends took it to, recorded in `secret-hosts.json` in its state directory, outside every workspace, through `TrustedFingerprints` ([#130](https://github.com/windlass-rs/dispatcher/pull/130)).
+
+- **The user's sends** never ask; each one records where its secrets went. The first send of a secret binds it.
+- **An agent's or MCP client's send** that would take a secret to an origin it isn't bound to asks the user, one prompt per secret and origin, naming the secret, the new origin and the bound ones (rule `fixed:secret-hosts`). "Allow once" covers that send. "Allow for session" is an ordinary session grant: in memory, gone when Dispatcher restarts, never written to the file. Nobody to answer is a denial.
+- **A host for good** comes only from the user's own send or `dispatch secret hosts NAME --env ENV --add ORIGIN`; `--revoke` removes one. Agents can't run either: `TrustedFingerprints` refuses agent callers, and the fixed rules deny them `secret.*` writes.
+- The check uses the URL the transport will contact, after the policy and before the transport is picked, so it covers every send mode. It also covers a `[network]` proxy's credentials, bound to the proxy's origin.
+- For a cluster service reached through a [Capstan forward](/app-mesh/#working-together), the origin is the service's identity (`capstan://kind-dev/shop/service/api:8080`), not the forward's local port.
+
+The fix is on Dispatcher's `main` and isn't in a release yet.

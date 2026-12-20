@@ -35,7 +35,7 @@ A long-lived per-user daemon owns the registry, background jobs and the event bu
 
 - The app or CLI starts the daemon on demand when its socket doesn't answer.
 - A lock file keeps it to one per user and app.
-- It keeps running while there are clients, jobs, pending approvals or app work, and exits after an idle timeout.
+- It keeps running while there are clients, jobs, pending approvals or app work, and exits after an idle timeout. Work that outlives the action that started it, such as Capstan's port forwards, is reported through the `BackgroundWork` registry service, which `RegistryApp` counts as busy: no idle exit and no replacement while it runs.
 - A client of another build replaces an outdated, idle daemon. With the standard `daemon run`, only a daemon started on demand with default settings is replaced: one serving MCP over HTTP, or with its own idle timeout, is left alone.
 - With the standard `daemon run`, MCP over HTTP turns the idle timeout off unless one is given, because HTTP clients hold no connection.
 - A daemon that joins the [app mesh](/app-mesh/#discovery) writes a discovery entry once it listens and removes it when it exits.

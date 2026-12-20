@@ -31,29 +31,29 @@ Windlass is not released. The API changes from week to week.
   | Crate | What it is |
   |---|---|
   | `windlass-core` | The action registry, approvals, the policy rule engine, audit, jobs, events, secret stores, approved workspaces, TOML writes |
-  | `windlass-protocol` | The daemon's wire protocol, the `Backend` trait, client and server, [`AppIdentity`](/concepts/products/#appidentity), the [app mesh](/app-mesh/)'s discovery and typed cross-app calls (`Client::call::<A>`) |
+  | `windlass-protocol` | The daemon's wire protocol, the `Backend` trait, client and server, [`AppIdentity`](/concepts/products/#appidentity), the [app mesh](/app-mesh/)'s discovery and typed cross-app calls (`Client::call::<A>` for any `RemoteAction`, and `mesh::Link`) |
   | `windlass-daemon` | The [daemon](/concepts/daemon/)'s lifecycle (lock, socket, idle exit, upgrades, the mesh's discovery entry) and `RegistryApp`, a ready daemon over a registry, optionally serving MCP over HTTP |
   | `windlass-mcp` | The [MCP](/concepts/mcp/) server and client |
   | `windlass-keychain` | The OS keychain as a [secret store](/concepts/secrets/), and the choice of store (`<PREFIX>_SECRETS`) |
   | `windlass-cli` | The CLI runtime: coding-agent detection, exit codes, daemon wiring, the approvals console and the all-apps inbox, MCP client configs, `actions export`, and with the `clap` feature the standard subcommands (`daemon`, `approvals`, `policy`, `mcp`, `setup`, ...) and `run_main` |
-  | `windlass-ui` | The GPUI [app shell](/concepts/desktop-app/): the daemon-first `AppConnection`, the settings frame, command palette, approval cards, a data grid, status bar |
+  | `windlass-ui` | The GPUI [app shell](/concepts/desktop-app/): the daemon-first `AppConnection`, the settings frame, command palette, approval cards, a data grid, a diff view, status bar |
   | `windlass-docs` | Opt-in: [reference docs](/concepts/generated-docs/) generated from an app's actions, CLI and file schemas, as Starlight-ready Markdown |
   | `windlass-mesh` | Opt-in: the `windlass` command, with every running app's approvals in one inbox and their MCP tools behind one entry. Not released |
 
 - **Quarry is on `main`, not released.** The second app is [`crates/quarry-core`](https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-core), [`quarry-cli`](https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-cli), [`quarry-daemon`](https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-daemon) and [`quarry-app`](https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-app): SQLite, Postgres, MySQL and MariaDB, Neon branches and DuckDB (an opt-in build feature), with a desktop app, a CLI, its own daemon, an MCP server and interactive approvals, all on the kernel. See [Apps](/apps/#quarry).
-- **Capstan is in progress.** The third app, [`crates/capstan-core`](https://github.com/windlass-rs/dispatcher/tree/main/crates/capstan-core) and [`capstan-cli`](https://github.com/windlass-rs/dispatcher/tree/main/crates/capstan-cli), is a Kubernetes console your coding agent can't hurt prod with: reads with Secrets masked, prod contexts and protected namespaces, and changes that show a diff and ask. Wave 1 is on `main`; exec and port-forward are in progress. See [Apps](/apps/#capstan).
+- **Capstan is on `main`, not released.** The third app, [`crates/capstan-core`](https://github.com/windlass-rs/dispatcher/tree/main/crates/capstan-core), [`capstan-cli`](https://github.com/windlass-rs/dispatcher/tree/main/crates/capstan-cli) and [`capstan-app`](https://github.com/windlass-rs/dispatcher/tree/main/crates/capstan-app), is a Kubernetes console your coding agent can't hurt prod with: reads with Secrets masked, prod contexts and protected namespaces, changes that show a diff and ask, exec and port forwards, with a desktop app, a CLI, a daemon and an MCP server. Its forwards let Dispatcher and Quarry reach cluster services ([Working together](/app-mesh/#working-together)). See [Apps](/apps/#capstan).
 - **A worked example.** [`examples/notes`](https://github.com/windlass-rs/dispatcher/tree/main/examples/notes) is a complete small app built only on `windlass-*` crates: about 1,170 lines of code, of which about 85 are CLI, daemon and MCP glue. [Build an app](/build-an-app/) walks through it.
-- **Wave 3 is mostly done** ([roadmap](/roadmap/#wave-3-domain-only-apps-quarry-desktop-and-v01)). Apps are now mostly their domain: declarative policies, a standard CLI, daemon and MCP runtime, and a daemon-first connection and settings frame for desktop apps are in the kernel. The app mesh and generated docs exist. Next: a generic workspace, the rest of the app shell, Quarry's own repository and release, and later a move of the kernel to its own repository with crates.io releases.
+- **Wave 3 is mostly done** ([roadmap](/roadmap/#wave-3-domain-only-apps-quarry-desktop-and-v01)). Apps are now mostly their domain: declarative policies, a standard CLI, daemon and MCP runtime, and a daemon-first connection and settings frame for desktop apps are in the kernel. The app mesh and generated docs exist, and the three apps work together over it. Next: a generic workspace, the rest of the app shell, Quarry's own repository and release, and later a move of the kernel to its own repository with crates.io releases.
 
 ## What's in `windlass-core`
 
 | Module | What it holds |
 |---|---|
-| `action` | `Action`, `ActionSpec`, `Registry`, `ActionCatalog`, `Caller`, `Invocation` and `InvocationId`, `ApprovalPolicy`, `TargetResolver`, `ApprovalBroker`, `ApprovalTarget`, the `approval.*` actions, audit, jobs, redaction, errors |
+| `action` | `Action`, `ActionSpec`, `Registry`, `ActionCatalog`, `Caller`, `Invocation` and `InvocationId`, `ApprovalPolicy`, `TargetResolver`, `ApprovalBroker`, `ApprovalTarget`, the `approval.*` actions, audit, jobs, `BackgroundWork`, redaction, errors |
 | `policy` | the rule engine: `PolicyEngine` (`explain`, `visible`, `allows`), the `Rule` and `Condition` traits, `policy_rule!`, rule files, `EnginePolicy` and `PolicyHooks`, the `policy.rules` and `policy.test` actions |
 | `events` | `EventBus`, the kernel's `Event`s and `KernelEventView`, which reads them out of any app's event type |
 | `secrets` | `Secret`, `SecretKey`, the `SecretStore` trait, memory, environment and chain stores |
-| `file_audit` | `FileAudit`: a JSON Lines audit log with rotation and masking |
+| `file_audit` | `FileAudit`: a JSON Lines audit log with rotation and masking (`for_product` masks as the product's approvals do) |
 | `known_roots` | `KnownRoots`: the workspaces the user approved for agents, and `workspace.list` for the user's own clients |
 | `trusted` | `TrustedFingerprints`: what the user confirmed about objects inside a workspace (the server a password goes to) and labels they pinned (`prod`) |
 | `toml_merge` | comment-preserving TOML writes |

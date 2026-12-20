@@ -98,17 +98,17 @@ const kernel = [
   {
     name: 'windlass-core',
     state: 'exists',
-    what: 'Action registry, approval broker and the approval.* actions, session grants, jobs, event bus, secret stores (memory, environment, chain), a JSON Lines audit log with rotation, approved workspace roots and workspace.list, user-confirmed fingerprints that bind secrets to what the user approved, comment-preserving TOML writes, entitlements.',
+    what: 'Action registry, approval broker and the approval.* actions, session grants, jobs, event bus, secret stores (memory, environment, chain), a JSON Lines audit log with rotation, approved workspace roots and workspace.list, user-confirmed fingerprints that bind secrets to what the user approved, BackgroundWork that keeps a daemon busy, comment-preserving TOML writes, entitlements.',
   },
   {
     name: 'windlass_core::policy',
     state: 'exists',
-    what: 'Declarative policies: rule files (caller, action glob, side effect, decision; first match wins) with conditions each app declares once through policy_rule!, target resolvers, EnginePolicy as the approval policy, visible() to filter listings, and the policy.rules and policy.test actions.',
+    what: 'Declarative policies: rule files (caller, action glob, side effect, decision; first match wins) with conditions each app declares once through policy_rule!, target resolvers, EnginePolicy as the approval policy, visible() to filter listings, and the policy.rules and policy.test actions. A broken policy file fails closed: agents are asked for everything until it is fixed.',
   },
   {
     name: 'windlass-protocol, windlass-daemon',
     state: 'exists',
-    what: 'The background daemon and its socket protocol, parameterized by an AppIdentity, with client roots in the handshake. RegistryApp is a ready daemon over a registry, optionally serving MCP over HTTP. Discovery entries for the app mesh, and typed calls with Client::call::<A>.',
+    what: 'The background daemon and its socket protocol, parameterized by an AppIdentity, with client roots in the handshake. RegistryApp is a ready daemon over a registry, optionally serving MCP over HTTP. Discovery entries for the app mesh, typed calls to any RemoteAction with Client::call::<A>, and mesh::Link, a cached, reconnecting link to another app.',
   },
   {
     name: 'windlass-mcp',
@@ -128,7 +128,7 @@ const kernel = [
   {
     name: 'windlass-ui',
     state: 'exists',
-    what: 'A GPUI app shell: the daemon-first AppConnection, a settings frame, command palette, approval cards, a data grid, status bar. Dispatcher\'s app and Quarry\'s desktop app use it. The brand theme comes later.',
+    what: 'A GPUI app shell: the daemon-first AppConnection, a settings frame, command palette, approval cards, a data grid, a diff view, status bar. Dispatcher\'s app and the Quarry and Capstan desktop apps use it. The brand theme comes later.',
   },
   {
     name: 'windlass-docs',
@@ -169,13 +169,13 @@ const waves = [
     n: '3',
     name: 'Domain-only apps, Quarry desktop',
     state: 'now',
-    body: 'Done: declarative policies, a standard CLI, daemon and MCP runtime, the Quarry desktop app, MySQL, Neon branches and DuckDB, generated docs, the app mesh, Quarry\'s security fixes and CI per product. Next: a generic workspace, the rest of the app shell, Quarry\'s repo and release.',
+    body: 'Done: declarative policies, a standard CLI, daemon and MCP runtime, the Quarry desktop app, MySQL, Neon branches and DuckDB, generated docs, the app mesh, Quarry\'s security fixes and CI per product. Dispatcher\'s secrets bound to hosts, and a broken policy file failing closed. Next: a generic workspace, the rest of the app shell, Quarry\'s repo and release.',
   },
   {
     n: '4',
     name: 'Windlass on its own',
     state: 'planned',
-    body: 'Move the kernel to windlass-rs/windlass, publish to crates.io, add a project template and semver checks. The third app, Capstan, was picked early and its wave 1 is done.',
+    body: 'Move the kernel to windlass-rs/windlass, publish to crates.io, add a project template and semver checks. The third app, Capstan, was picked early: its CLI, MCP, desktop app and mesh integrations are built, not released.',
   },
 ];
 
@@ -345,13 +345,13 @@ const githubIcon =
             <a href="/apps/#capstan">
               <span class="cell-head">
                 <span class="app-name">Capstan</span>
-                <span class="mono state state-in-progress">in progress</span>
+                <span class="mono state state-in-progress">built, not released</span>
               </span>
               <span class="cell-desc">
                 A Kubernetes console your coding agent can't hurt prod with. Every call names its context; reads are free
-                and Secrets are masked, changes show a diff and ask, prod asks every time, and agents never change
-                protected namespaces. A CLI, a daemon and an MCP server. Wave 1 is on <code>main</code>; exec and port-forward are in
-                progress.
+                and Secrets are masked, changes show a diff and ask, prod asks every time, and agents never exec on prod
+                or touch protected namespaces. A desktop app, a CLI, a daemon and an MCP server; its port forwards let
+                Dispatcher and Quarry reach cluster services. On <code>main</code>; its site will be capstan.windlass.rs.
               </span>
               <span class="mono cell-link">crates/capstan-*</span>
             </a>

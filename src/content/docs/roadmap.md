@@ -7,7 +7,7 @@ The plan has four waves. Work in a wave runs in parallel, one branch and pull re
 
 ## Rules that hold throughout
 
-- **Extract from two apps, not one.** Quarry is built while the kernel is extracted, so each kernel API has two users before it is called stable. What only Dispatcher needs stays in Dispatcher. Capstan, the third app, is the check that the kernel is enough: it needed one small kernel addition.
+- **Extract from two apps, not one.** Quarry is built while the kernel is extracted, so each kernel API has two users before it is called stable. What only Dispatcher needs stays in Dispatcher. Capstan, the third app, is the check that the kernel is enough: across three waves it needed a few small, generic additions (a target's diff in the approvals console, `BackgroundWork`, `FileAudit::for_product`, a diff view in `windlass-ui`, and `RemoteAction` and `mesh::Link` for the integrations).
 - **Dispatcher doesn't change for its users.** Workspace files, socket and config paths, environment variables, keychain entries, action ids, CLI, MCP tool names and the wire protocol stay the same. Its test suites are the guard.
 - **Non-breaking moves.** Code moves into `windlass-*` and the old path re-exports it.
 - **The kernel knows no product.** No `windlass-*` crate mentions HTTP, SQL, Dispatcher or Quarry.
@@ -44,7 +44,7 @@ Done.
 
 ## Wave 3: domain-only apps, Quarry desktop and v0.1
 
-Now. Most of the wave is done: apps are mostly their domain, Quarry has a desktop app and four more engines and is hardened after a security review, the app mesh and generated docs exist, and CI tests only the product that changed. What is left is a generic workspace, the rest of the app shell, and Quarry's own repository and release.
+Now. Most of the wave is done: apps are mostly their domain, Quarry has a desktop app and four more engines and is hardened after a security review, Dispatcher binds its secrets to hosts, a broken policy file fails closed in every app, the app mesh and generated docs exist, and CI tests only the product that changed. What is left is a generic workspace, the rest of the app shell, and Quarry's own repository and release.
 
 | Workstream | State |
 |---|---|
@@ -60,7 +60,8 @@ Now. Most of the wave is done: apps are mostly their domain, Quarry has a deskto
 | Quarry security hardening, after an independent review: `COPY ... PROGRAM` and similar always ask, the approved SQL runs exactly as approved (SHA-256), credentials bound to a connection fingerprint in the kernel's new `TrustedFingerprints` (`quarry connection trust`), pinned `prod` tags, the Neon API URL override only in debug builds, `connection.use_branch` asks, DuckDB sandboxed for agents | Done ([#128](https://github.com/windlass-rs/dispatcher/pull/128)); see the [threat model](/security/) |
 | CI per product: a PR tests only the products it changes (the merge queue and `main` still test everything), and DuckDB has its own job | Done ([#125](https://github.com/windlass-rs/dispatcher/pull/125)) |
 | Releases on the kernel crates: release-plz fixed for the new crates and guarded on PRs, and kernel-only changes release Dispatcher again | Done ([#123](https://github.com/windlass-rs/dispatcher/pull/123), [#126](https://github.com/windlass-rs/dispatcher/pull/126)); Dispatcher [v0.1.3](https://github.com/windlass-rs/dispatcher/releases/tag/v0.1.3) is released (DMG, Homebrew, tarballs) |
-| Dispatcher binds its secrets to hosts, like Quarry's trusted connections | In progress |
+| Dispatcher binds its secrets to hosts, like Quarry's trusted connections: an agent's send of a secret to a host the user never sent it to asks, and only the user adds a host for good (`dispatch secret hosts --add`) | Done ([#130](https://github.com/windlass-rs/dispatcher/pull/130)), on `main`, not in a release yet |
+| A user policy file that can't be read or parsed fails closed in every app: one rule, `user:invalid-file`, asks about every agent call until it is fixed | Done ([#134](https://github.com/windlass-rs/dispatcher/pull/134)) |
 | Cross-app policy: rules about a caller that every app honors | Design only |
 | A generic workspace: a directory of TOML files in git, finding the root, concurrent-edit checks, the file watcher. Apps describe only their file kinds | Planned |
 | Quarry's own repository (`windlass-rs/quarry`), releases, and its site at `quarry.windlass.rs` | Planned |
@@ -75,8 +76,10 @@ The third app: [Capstan](/apps/#capstan), a Kubernetes console your coding agent
 | Wave | State |
 |---|---|
 | Wave 1: `capstan-core` and `capstan-cli` on the kernel. Reads with Secrets masked; prod contexts by tag or name, tags bound to the context's fingerprint; protected namespaces; apply, delete, scale, restart and undo gated by policy, with the diff shown on approval; the daemon on the mesh; a 6-tool MCP core group; generated docs; a fake Kubernetes API for the default tests and a `capstan (kind)` CI job. One kernel addition: the approvals console prints a target's `detail` (a diff) | Done ([#127](https://github.com/windlass-rs/dispatcher/pull/127)) |
-| Wave 2: `pod.exec` (non-interactive) and `port.forward` as daemon jobs, `port.forward` in the MCP core group, setup polish and a README for agents | In progress |
-| Wave 3: a desktop app on `windlass-ui` (contexts, live tables, YAML, logs, diff and apply, approvals with the diff), mesh integrations (a Dispatcher environment from a port-forward, a Quarry connection through a forward that inherits `prod`), its own repository and release | Planned |
+| Wave 2: `pod.exec` (non-interactive; denied to agents on prod, asked every time elsewhere; output and credential-looking arguments masked, stdin never logged), `port.forward`, `port.list` and `port.stop` (127.0.0.1 only, running in the daemon and keeping it busy), `capstan setup` and `capstan help agents`, a 7-tool MCP core group. Kernel: `BackgroundWork` and `FileAudit::for_product` | Done ([#131](https://github.com/windlass-rs/dispatcher/pull/131)) |
+| Wave 3, the desktop app: `capstan-app` on `windlass-ui`, with a context picker and prod badges, a resource browser, masked YAML, logs, exec, forwards, confirms for scale, restart, undo and delete (the name typed on prod), apply with the dry-run diff first, and approval cards with the diff. Kernel: `windlass_ui::diff`, `ApprovalPresenter::diff`, `open_diff_confirm_dialog` | Done ([#132](https://github.com/windlass-rs/dispatcher/pull/132)) |
+| Wave 3, [working together](/app-mesh/#working-together): a Dispatcher environment's `[forwards]` and a Quarry connection's `via` reach cluster services through Capstan forwards; policy, secret bindings and fingerprints see the service's `capstan://` identity; Quarry inherits prod from Capstan and fails safe; Capstan treats `app:dispatcher` and `app:quarry` like agents unless the user adds a rule; agents stop only their own forwards. Kernel: `RemoteAction` and `mesh::Link`; the `capstan-api` contract crate | Done ([#133](https://github.com/windlass-rs/dispatcher/pull/133)) |
+| Wave 3, shipping: Capstan's own repository, release and site at `capstan.windlass.rs` | Planned |
 
 ## Wave 4: Windlass on its own
 
