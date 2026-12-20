@@ -18,7 +18,7 @@ Windlass is extracted from [Dispatcher](https://dispatche.rs), an HTTP client th
 - comment-preserving TOML writes
 - a background daemon and an MCP server generated from the registry
 
-Pulled out into a kernel, this lets more native, open-source apps be agent-ready from day one. The second app is Quarry, a database client, and a small notes app is the worked example. The apps on one computer can share one approvals inbox and one MCP entry through the [app mesh](/app-mesh/). See [Apps](/apps/).
+Pulled out into a kernel, this lets more native, open-source apps be agent-ready from day one. The second app is Quarry, a database client; the third is Capstan, a Kubernetes console; and a small notes app is the worked example. The apps on one computer can share one approvals inbox and one MCP entry through the [app mesh](/app-mesh/). See [Apps](/apps/).
 
 ## Status
 
@@ -41,6 +41,7 @@ Windlass is not released. The API changes from week to week.
   | `windlass-mesh` | Opt-in: the `windlass` command, with every running app's approvals in one inbox and their MCP tools behind one entry. Not released |
 
 - **Quarry is on `main`, not released.** The second app is [`crates/quarry-core`](https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-core), [`quarry-cli`](https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-cli), [`quarry-daemon`](https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-daemon) and [`quarry-app`](https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-app): SQLite, Postgres, MySQL and MariaDB, Neon branches and DuckDB (an opt-in build feature), with a desktop app, a CLI, its own daemon, an MCP server and interactive approvals, all on the kernel. See [Apps](/apps/#quarry).
+- **Capstan is in progress.** The third app, [`crates/capstan-core`](https://github.com/windlass-rs/dispatcher/tree/main/crates/capstan-core) and [`capstan-cli`](https://github.com/windlass-rs/dispatcher/tree/main/crates/capstan-cli), is a Kubernetes console your coding agent can't hurt prod with: reads with Secrets masked, prod contexts and protected namespaces, and changes that show a diff and ask. Wave 1 is on `main`; exec and port-forward are in progress. See [Apps](/apps/#capstan).
 - **A worked example.** [`examples/notes`](https://github.com/windlass-rs/dispatcher/tree/main/examples/notes) is a complete small app built only on `windlass-*` crates: about 1,170 lines of code, of which about 85 are CLI, daemon and MCP glue. [Build an app](/build-an-app/) walks through it.
 - **Wave 3 is mostly done** ([roadmap](/roadmap/#wave-3-domain-only-apps-quarry-desktop-and-v01)). Apps are now mostly their domain: declarative policies, a standard CLI, daemon and MCP runtime, and a daemon-first connection and settings frame for desktop apps are in the kernel. The app mesh and generated docs exist. Next: a generic workspace, the rest of the app shell, Quarry's own repository and release, and later a move of the kernel to its own repository with crates.io releases.
 
@@ -54,12 +55,13 @@ Windlass is not released. The API changes from week to week.
 | `secrets` | `Secret`, `SecretKey`, the `SecretStore` trait, memory, environment and chain stores |
 | `file_audit` | `FileAudit`: a JSON Lines audit log with rotation and masking |
 | `known_roots` | `KnownRoots`: the workspaces the user approved for agents, and `workspace.list` for the user's own clients |
+| `trusted` | `TrustedFingerprints`: what the user confirmed about objects inside a workspace (the server a password goes to) and labels they pinned (`prod`) |
 | `toml_merge` | comment-preserving TOML writes |
 | `entitlements` | the open-core seam |
 | `text` | caller labels and other shared wording |
 | `Product` (crate root) | what differs between apps; `cli_product_texts!` writes its texts for a CLI app |
 
-`windlass-core` has no UI, no network client and no async runtime (it uses only `tokio::sync`). It names no product: nothing in it mentions HTTP, SQL, Dispatcher or Quarry.
+`windlass-core` has no UI, no network client and no async runtime (it uses only `tokio::sync`). It names no product: nothing in it mentions HTTP, SQL, Kubernetes, Dispatcher, Quarry or Capstan.
 
 ## Read next
 
@@ -68,4 +70,5 @@ Windlass is not released. The API changes from week to week.
 - [Products and identity](/concepts/products/)
 - [Build an app (preview)](/build-an-app/)
 - [App mesh](/app-mesh/)
+- [Threat model](/security/)
 - [Principles](/principles/) and [Apps](/apps/)

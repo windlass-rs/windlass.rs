@@ -47,7 +47,7 @@ An action can also ask on its own. `Action::always_ask` returns `Some(what)` whe
 
 ## The rule engine
 
-Most apps don't write a policy by hand. `windlass_core::policy` holds a rule engine, `PolicyEngine<R: Rule>`, and `EnginePolicy<R>` turns it into the registry's `ApprovalPolicy` (see [below](#enginepolicy)). Quarry and the [notes example](/build-an-app/) use both; Dispatcher has its own adapter around the same engine.
+Most apps don't write a policy by hand. `windlass_core::policy` holds a rule engine, `PolicyEngine<R: Rule>`, and `EnginePolicy<R>` turns it into the registry's `ApprovalPolicy` (see [below](#enginepolicy)). Quarry, Capstan and the [notes example](/build-an-app/) use both; Dispatcher has its own adapter around the same engine.
 
 A rule matches the caller (`any-agent`, `mcp:<client>`, `agent-cli:<harness>`, ...), the action (an id or a `prefix*` glob) and the call's effective side effect, plus conditions the app plugs in, and decides `allow`, `ask` or `deny`. The first rule that matches decides, in this order:
 
@@ -141,7 +141,16 @@ A prompt that says "run `query.run`" isn't enough to decide. People need to see 
 - Approvals show the target's JSON under its key in the `ApprovalContext`.
 - The handler gets it back, typed, with `cx.approved_target::<DbTarget>()`, and compares it with what it is about to do.
 
-The last step closes a time-of-check to time-of-use gap. If a saved query or a connection file changes while an approval is pending, Quarry's handler resolves the target again, sees it differs, and fails with `conflict` instead of running something nobody approved.
+The last step closes a time-of-check to time-of-use gap: what runs must be what was approved. Quarry's handlers run exactly the SQL in the approved target, which carries its SHA-256, checked before running, so a saved query rewritten while the prompt was open can't swap in another statement; a call whose target couldn't be resolved never runs SQL that appeared afterwards, and fails with `conflict` ([#128](https://github.com/windlass-rs/dispatcher/pull/128)). Capstan's handlers refuse to run if the context was repointed while the call waited, or if a selector now matches more objects than were approved.
+
+## What the user confirmed
+
+A policy can only be as good as the data it reads. Workspaces live in folders an agent can write to, so two kernel files record what the user confirmed, outside every workspace, in the app's config directory. Both are JSON files that only the user's own clients add to. They are re-read on every call, so a daemon sees what the CLI just recorded, and every write holds an OS lock and keeps what other processes wrote.
+
+- **`KnownRoots`** (`windlass_core::known_roots`): the workspaces the user created or approved for agents, by id and canonical path. A workspace an agent wrote, or a copy of an approved one elsewhere (same id, so the same keychain entries), is refused before anything in it is used. Its path is `AppIdentity::known_roots_path()`.
+- **`TrustedFingerprints`** (`windlass_core::trusted`): per object inside a root (scope and name), the fingerprint the user confirmed, plus *pinned* labels. A product records an object's fingerprint, such as the server a connection points to, and uses its secret only while `check` still finds that fingerprint. Only the user's own clients can `trust` an entry; an agent gets `NotTheUser`. Pinned labels are ones that make the policy stricter, such as `prod`: the product adds them to what the files say, so an edit to a file can't remove them. A trusted-fingerprints file that can't be read counts as empty: nothing is trusted, so secrets aren't used rather than sent anywhere.
+
+Quarry uses both: known workspaces, and `trusted-connections.json` (`$QUARRY_TRUSTED_CONNECTIONS_FILE`), which binds each connection's password or Neon API key to its engine, user, host, port, database and Neon project and pins its `prod` tags. After a change, no call sends the secret until the user runs `quarry connection trust NAME`. See the [threat model](/security/#point-your-credentials-at-a-host-of-its-choice).
 
 ## Audit
 

@@ -86,6 +86,8 @@ Paths with an override: each is `$<PREFIX>_<SUFFIX>` when that is set and not em
 | `config_file(suffix, file)` | `<PREFIX>_<suffix>` | `file` in the app's config directory |
 | `state_file(suffix, file)` | `<PREFIX>_<suffix>` | `file` in the state directory |
 
+`known_roots_path()` is the file [`KnownRoots`](/concepts/approvals/#what-the-user-confirmed) reads. A [`TrustedFingerprints`](/concepts/approvals/#what-the-user-confirmed) file goes next to it through `config_file`: Quarry's is `config_file("TRUSTED_CONNECTIONS_FILE", "trusted-connections.json")`. Both are outside every workspace on purpose, so an agent that edits files in a workspace can't change them.
+
 Dispatcher's identity, `DISPATCHER`, reproduces its old values exactly, so nothing changed for its users. The MCP server and client take the identity inside a `McpProduct`; see [MCP](/concepts/mcp/).
 
 The protocol handshake carries the server's name, from its identity, and the protocol version, so a client can tell which app it reached. The [app mesh](/app-mesh/) checks both before a cross-app call.
