@@ -98,7 +98,7 @@ const kernel = [
   {
     name: 'windlass-core',
     state: 'exists',
-    what: 'Action registry, approval broker and the approval.* actions, session grants, jobs, event bus, secret stores (memory, environment, chain), a JSON Lines audit log with rotation, approved workspace roots, comment-preserving TOML writes, entitlements.',
+    what: 'Action registry, approval broker and the approval.* actions, session grants, jobs, event bus, secret stores (memory, environment, chain), a JSON Lines audit log with rotation, approved workspace roots and workspace.list, comment-preserving TOML writes, entitlements.',
   },
   {
     name: 'windlass_core::policy',
@@ -108,7 +108,7 @@ const kernel = [
   {
     name: 'windlass-protocol, windlass-daemon',
     state: 'exists',
-    what: 'The background daemon and its socket protocol, parameterized by an AppIdentity, with client roots in the handshake. RegistryApp is a ready daemon over a registry, optionally serving MCP over HTTP.',
+    what: 'The background daemon and its socket protocol, parameterized by an AppIdentity, with client roots in the handshake. RegistryApp is a ready daemon over a registry, optionally serving MCP over HTTP. Discovery entries for the app mesh, and typed calls with Client::call::<A>.',
   },
   {
     name: 'windlass-mcp',
@@ -118,22 +118,37 @@ const kernel = [
   {
     name: 'windlass-cli',
     state: 'exists',
-    what: 'The standard runtime: an app implements AppRuntime and gets daemon, approvals, policy, mcp, mcp config, setup, actions, call and completions as clap subcommands, plus run_main, coding-agent detection and exit codes.',
+    what: 'The standard runtime: an app implements AppRuntime and gets daemon, approvals (with --all-apps), policy, mcp, mcp config, setup, actions list and export, call and completions as clap subcommands, plus run_main, coding-agent detection and exit codes.',
   },
   {
     name: 'windlass-keychain',
     state: 'exists',
-    what: 'The OS keychain as a secret store.',
+    what: 'The OS keychain as a secret store, and the choice between keychain, environment and memory stores.',
   },
   {
     name: 'windlass-ui',
     state: 'exists',
-    what: 'A GPUI app shell: command palette, approval cards, status bar. Dispatcher\'s app uses it. Settings and theme tokens come later.',
+    what: 'A GPUI app shell: the daemon-first AppConnection, a settings frame, command palette, approval cards, a data grid, status bar. Dispatcher\'s app and Quarry\'s desktop app use it. The brand theme comes later.',
+  },
+  {
+    name: 'windlass-docs',
+    state: 'exists',
+    what: 'Opt-in: reference pages generated from an app\'s action schema export, CLI and file schemas, as Starlight-ready Markdown, with a drift check for CI.',
+  },
+  {
+    name: 'windlass-mesh',
+    state: 'exists',
+    what: 'Opt-in, not released: the windlass command. Every running app\'s approvals in one inbox, their MCP tools behind one entry as <app>.<tool>.',
   },
   {
     name: 'generic workspace',
     state: 'planned',
     what: 'A directory of TOML files in git, root discovery, concurrent-edit checks and the file watcher, so apps describe only their file kinds.',
+  },
+  {
+    name: 'cross-app policy',
+    state: 'planned',
+    what: 'Rules about a caller that every app honors, such as "Claude Code may read anywhere". Designed, not built.',
   },
 ];
 
@@ -154,7 +169,7 @@ const waves = [
     n: '3',
     name: 'Domain-only apps, Quarry desktop',
     state: 'now',
-    body: 'Done: declarative policies and a standard CLI, daemon and MCP runtime, so apps are mostly their domain. Next: a generic workspace, the Quarry GPUI app, its repo and release, and the app mesh.',
+    body: 'Done: declarative policies, a standard CLI, daemon and MCP runtime, the Quarry desktop app, MySQL, Neon branches and DuckDB, generated docs and the app mesh. Next: a generic workspace, the rest of the app shell, Quarry\'s repo and release.',
   },
   {
     n: '4',
@@ -269,7 +284,7 @@ const githubIcon =
         <div class="section-head">
           <h2 id="kernel">What exists today</h2>
           <p>
-            Seven <code>windlass-*</code> crates exist. They live in the{' '}
+            Nine <code>windlass-*</code> crates exist, two of them opt-in. They live in the{' '}
             <a href={KERNEL_REPO}>dispatcher repository</a> and are not published. Dispatcher, Quarry and the notes
             example are built on them.
           </p>
@@ -310,18 +325,18 @@ const githubIcon =
             </a>
           </li>
           <li>
-            <a href="https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-core">
+            <a href="/apps/#quarry">
               <span class="cell-head">
                 <span class="app-name">Quarry</span>
-                <span class="mono state state-moving-in">in progress</span>
+                <span class="mono state state-in-progress">not released</span>
               </span>
               <span class="cell-desc">
-                A database client. SQLite and Postgres for now, with a CLI, a daemon and an MCP server. Statements are
-                classified as read, write or DDL; agents may read, writes and DDL ask, and connections tagged
-                <code>prod</code> always ask. Its rules are policy files on the kernel's engine. On <code>main</code>,
-                not released; its site will be quarry.windlass.rs.
+                A database client: SQLite, Postgres, MySQL and MariaDB, Neon branches, and DuckDB as an opt-in build. A
+                desktop app, a CLI, a daemon and an MCP server. Statements are classified as read, write, DDL or
+                unknown; agents may read, the rest asks, and connections tagged <code>prod</code> always ask. On
+                <code>main</code>; its site will be quarry.windlass.rs.
               </span>
-              <span class="mono cell-link">crates/quarry-core</span>
+              <span class="mono cell-link">crates/quarry-*</span>
             </a>
           </li>
           <li>
@@ -332,7 +347,7 @@ const githubIcon =
               </span>
               <span class="cell-desc">
                 Markdown notes with a CLI, a daemon, MCP and a policy that keeps notes tagged <code>private</code> from
-                every agent, built only on windlass-* crates. About 1,150 lines; the glue for CLI, daemon and MCP is
+                every agent, built only on windlass-* crates. About 1,170 lines; the glue for CLI, daemon and MCP is
                 about 85. The app the build guide walks through.
               </span>
               <span class="mono cell-link">examples/notes</span>

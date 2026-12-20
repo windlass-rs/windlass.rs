@@ -18,7 +18,7 @@ Windlass is extracted from [Dispatcher](https://dispatche.rs), an HTTP client th
 - comment-preserving TOML writes
 - a background daemon and an MCP server generated from the registry
 
-Pulled out into a kernel, this lets more native, open-source apps be agent-ready from day one. The second app is Quarry, a database client, and a small notes app is the worked example. See [Apps](/apps/).
+Pulled out into a kernel, this lets more native, open-source apps be agent-ready from day one. The second app is Quarry, a database client, and a small notes app is the worked example. The apps on one computer can share one approvals inbox and one MCP entry through the [app mesh](/app-mesh/). See [Apps](/apps/).
 
 ## Status
 
@@ -26,21 +26,23 @@ Pulled out into a kernel, this lets more native, open-source apps be agent-ready
 Windlass is not released. The API changes from week to week.
 :::
 
-- **Seven kernel crates exist.** They live in the [dispatcher repository](https://github.com/windlass-rs/dispatcher/tree/main/crates) under `crates/windlass-*`, and none is published to crates.io. Dispatcher is built on them today; it keeps its own CLI, daemon app and policy adapter, since it predates the standard runtime.
+- **Nine kernel crates exist.** They live in the [dispatcher repository](https://github.com/windlass-rs/dispatcher/tree/main/crates) under `crates/windlass-*`, and none is published to crates.io. Dispatcher is built on them today; it keeps its own CLI, daemon app and policy adapter, since it predates the standard runtime.
 
   | Crate | What it is |
   |---|---|
-  | `windlass-core` | The action registry, approvals, the policy rule engine, audit, jobs, events, secret stores, TOML writes |
-  | `windlass-protocol` | The daemon's wire protocol, the `Backend` trait, client and server, and [`AppIdentity`](/concepts/products/#appidentity) |
-  | `windlass-daemon` | The [daemon](/concepts/daemon/)'s lifecycle (lock, socket, idle exit, upgrades) and `RegistryApp`, a ready daemon over a registry, optionally serving MCP over HTTP |
+  | `windlass-core` | The action registry, approvals, the policy rule engine, audit, jobs, events, secret stores, approved workspaces, TOML writes |
+  | `windlass-protocol` | The daemon's wire protocol, the `Backend` trait, client and server, [`AppIdentity`](/concepts/products/#appidentity), the [app mesh](/app-mesh/)'s discovery and typed cross-app calls (`Client::call::<A>`) |
+  | `windlass-daemon` | The [daemon](/concepts/daemon/)'s lifecycle (lock, socket, idle exit, upgrades, the mesh's discovery entry) and `RegistryApp`, a ready daemon over a registry, optionally serving MCP over HTTP |
   | `windlass-mcp` | The [MCP](/concepts/mcp/) server and client |
-  | `windlass-keychain` | The OS keychain as a [secret store](/concepts/secrets/) |
-  | `windlass-cli` | The CLI runtime: coding-agent detection, exit codes, daemon wiring, the approvals console, MCP client configs, and with the `clap` feature the standard subcommands (`daemon`, `approvals`, `policy`, `mcp`, `setup`, ...) and `run_main` |
-  | `windlass-ui` | A GPUI app shell: command palette, approval cards, status bar |
+  | `windlass-keychain` | The OS keychain as a [secret store](/concepts/secrets/), and the choice of store (`<PREFIX>_SECRETS`) |
+  | `windlass-cli` | The CLI runtime: coding-agent detection, exit codes, daemon wiring, the approvals console and the all-apps inbox, MCP client configs, `actions export`, and with the `clap` feature the standard subcommands (`daemon`, `approvals`, `policy`, `mcp`, `setup`, ...) and `run_main` |
+  | `windlass-ui` | The GPUI [app shell](/concepts/desktop-app/): the daemon-first `AppConnection`, the settings frame, command palette, approval cards, a data grid, status bar |
+  | `windlass-docs` | Opt-in: [reference docs](/concepts/generated-docs/) generated from an app's actions, CLI and file schemas, as Starlight-ready Markdown |
+  | `windlass-mesh` | Opt-in: the `windlass` command, with every running app's approvals in one inbox and their MCP tools behind one entry. Not released |
 
-- **Quarry is on `main`.** The second app is [`crates/quarry-core`](https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-core), [`crates/quarry-cli`](https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-cli) and [`crates/quarry-daemon`](https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-daemon), with its own `Product` and `AppIdentity`. It has a CLI, its own daemon, an MCP server and interactive approvals, all on the kernel's standard runtime. It has no desktop app yet.
-- **A worked example.** [`examples/notes`](https://github.com/windlass-rs/dispatcher/tree/main/examples/notes) is a complete small app built only on `windlass-*` crates: about 1,150 lines of code, of which about 85 are CLI, daemon and MCP glue. [Build an app](/build-an-app/) walks through it.
-- **Wave 3 is under way** ([roadmap](/roadmap/#wave-3-domain-only-apps-quarry-desktop-and-v01)). Apps are now mostly their domain: declarative policies (`EnginePolicy`, `policy_rule!`) and a standard CLI, daemon and MCP runtime are in the kernel. Next: a generic workspace, the app shell's settings, the Quarry desktop app, the [app mesh](/app-mesh/), and later a move to its own repository with crates.io releases.
+- **Quarry is on `main`, not released.** The second app is [`crates/quarry-core`](https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-core), [`quarry-cli`](https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-cli), [`quarry-daemon`](https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-daemon) and [`quarry-app`](https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-app): SQLite, Postgres, MySQL and MariaDB, Neon branches and DuckDB (an opt-in build feature), with a desktop app, a CLI, its own daemon, an MCP server and interactive approvals, all on the kernel. See [Apps](/apps/#quarry).
+- **A worked example.** [`examples/notes`](https://github.com/windlass-rs/dispatcher/tree/main/examples/notes) is a complete small app built only on `windlass-*` crates: about 1,170 lines of code, of which about 85 are CLI, daemon and MCP glue. [Build an app](/build-an-app/) walks through it.
+- **Wave 3 is mostly done** ([roadmap](/roadmap/#wave-3-domain-only-apps-quarry-desktop-and-v01)). Apps are now mostly their domain: declarative policies, a standard CLI, daemon and MCP runtime, and a daemon-first connection and settings frame for desktop apps are in the kernel. The app mesh and generated docs exist. Next: a generic workspace, the rest of the app shell, Quarry's own repository and release, and later a move of the kernel to its own repository with crates.io releases.
 
 ## What's in `windlass-core`
 
@@ -48,10 +50,10 @@ Windlass is not released. The API changes from week to week.
 |---|---|
 | `action` | `Action`, `ActionSpec`, `Registry`, `ActionCatalog`, `Caller`, `Invocation` and `InvocationId`, `ApprovalPolicy`, `TargetResolver`, `ApprovalBroker`, `ApprovalTarget`, the `approval.*` actions, audit, jobs, redaction, errors |
 | `policy` | the rule engine: `PolicyEngine` (`explain`, `visible`, `allows`), the `Rule` and `Condition` traits, `policy_rule!`, rule files, `EnginePolicy` and `PolicyHooks`, the `policy.rules` and `policy.test` actions |
-| `events` | `EventBus` and the kernel's `Event`s |
+| `events` | `EventBus`, the kernel's `Event`s and `KernelEventView`, which reads them out of any app's event type |
 | `secrets` | `Secret`, `SecretKey`, the `SecretStore` trait, memory, environment and chain stores |
 | `file_audit` | `FileAudit`: a JSON Lines audit log with rotation and masking |
-| `known_roots` | `KnownRoots`: the workspaces the user approved for agents |
+| `known_roots` | `KnownRoots`: the workspaces the user approved for agents, and `workspace.list` for the user's own clients |
 | `toml_merge` | comment-preserving TOML writes |
 | `entitlements` | the open-core seam |
 | `text` | caller labels and other shared wording |
@@ -65,4 +67,5 @@ Windlass is not released. The API changes from week to week.
 - [Callers and approvals](/concepts/approvals/)
 - [Products and identity](/concepts/products/)
 - [Build an app (preview)](/build-an-app/)
+- [App mesh](/app-mesh/)
 - [Principles](/principles/) and [Apps](/apps/)
