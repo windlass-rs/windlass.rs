@@ -69,4 +69,4 @@ This site doesn't render those pages yet. Reading them into windlass.rs, and int
 
 ## Later, only for a real consumer
 
-A typed Rust client exists: `Client::call::<A>` in `windlass-protocol`, built for the [app mesh](/app-mesh/#cross-app-calls). SDKs in other languages or an OpenAPI document come only once something real needs them (an editor extension, a web UI, CI), each as its own optional extension on top of the schema export.
+A typed Rust client exists: `Client::call::<A>` in `windlass-protocol`, built for the [app mesh](/app-mesh/#cross-app-calls), for any `RemoteAction`. An app can publish its actions' types as a small contract crate of `RemoteAction`s, as Capstan does with `capstan-api`, so callers needn't link its handlers. SDKs in other languages or an OpenAPI document come only once something real needs them (an editor extension, a web UI, CI), each as its own optional extension on top of the schema export.
