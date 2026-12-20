@@ -12,7 +12,7 @@ Every call carries a `Caller`. The approval policy decides from the caller, the 
 | `Ui { client }` | The desktop app: palette, keybinding, button. |
 | `Cli { client }` | The app's CLI, run by the user. |
 | `Agent { session }` | A built-in agent, in one chat session. |
-| `Mcp { client }` | An external MCP client, by its client name. |
+| `Mcp { client }` | An external MCP client, by its client name. Another Windlass app calling through the [app mesh](/app-mesh/#cross-app-calls) is `app:<name>`, a prefix no client can claim for itself. |
 | `AgentCli { harness }` | A coding agent running the app's CLI through its shell tool (`claude-code`, `codex`, ...). |
 
 `Ui` and `Cli` act for the user. Everything else is an agent (`Caller::is_agent`). `AgentCli` is detected from environment variables the harness sets. That detection is a label, not authentication.
@@ -57,7 +57,7 @@ A rule matches the caller (`any-agent`, `mcp:<client>`, `agent-cli:<harness>`, .
 
 A policy file committed in a workspace is checked on its own and can only make the result stricter. The user's own clients act for the user, so no rule applies to them. The engine reloads files when they change, adds and removes rules without losing comments, and explains a decision (`explain`: every rule checked, and why it didn't match).
 
-An app owns its rule type, and with it the file format. Quarry's rules add `connection`, `kind` (`read`, `write`, `ddl`, `unknown`), `tags` and `workspace`; Dispatcher's add host, environment and method. Quarry's built-in rules, as a file:
+An app owns its rule type, and with it the file format. Quarry's rules add `connection`, `kind` (`read`, `write`, `ddl`, `unknown`), `tags`, `workspace`, and for Neon `branch`, `session_branch` and `default_branch`; Dispatcher's add host, environment and method. Quarry's built-in rules, as a file:
 
 ```toml
 [[rule]]
@@ -126,7 +126,7 @@ The `ApprovalBroker` parks a call the policy wants confirmed until someone answe
 - `allow_session` runs it and remembers a grant for the same caller (and scope) until the broker is dropped, which is a daemon restart. Grants can be listed and revoked.
 - `deny` fails the call with `denied`.
 
-Apps answer through four kernel actions, `approval.list`, `approval.respond`, `approval.grants` and `approval.revoke`, registered with `register_approval_actions` (or `register_approval_actions_adjusted`, to adjust their specs). Agents never answer approvals: the registry denies `approval.*` to every agent, whatever the policy says. With `windlass-cli`'s standard commands the console is `<app> approvals list|watch|allow|deny|grants|revoke`.
+Apps answer through four kernel actions, `approval.list`, `approval.respond`, `approval.grants` and `approval.revoke`, registered with `register_approval_actions` (or `register_approval_actions_adjusted`, to adjust their specs). Agents never answer approvals: the registry denies `approval.*` to every agent, whatever the policy says. With `windlass-cli`'s standard commands the console is `<app> approvals list|watch|allow|deny|grants|revoke`. A desktop app on `windlass-ui` shows them as [approval cards](/concepts/desktop-app/#the-rest-of-the-shell), and `windlass approvals` or `<app> approvals --all-apps` answers every running app's in [one inbox](/app-mesh/#one-approvals-inbox).
 
 Nobody answering within the timeout (10 minutes by default) is a denial. In `NoResponder` mode, used when nothing can answer (an embedded CLI run), asks are denied at once with the product's message, and session grants still apply. Without a broker at all, an ask fails with `approval_required`.
 

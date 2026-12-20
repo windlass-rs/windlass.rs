@@ -27,6 +27,10 @@ One daemon serves every workspace of the user, so each call needs to say which o
 
 The app can also be an MCP client. Servers listed in a config file connect in the background, and each of their tools becomes a run-time action named `mcp.<server>.<tool>`. Those actions go through the same policy and audit. The registry emits `ActionsChanged` when they come and go.
 
+## One entry for every app
+
+Each app has its own MCP server. With the [app mesh](/app-mesh/#one-mcp-entry), `windlass mcp` is one optional server in front of every running app's: tools are named `<app>.<tool>` (`quarry.query.run`), and each call still runs in its own app's daemon, as the real client, through that app's rules.
+
 ## Setup helpers
 
 `windlass-cli` writes client configs for Claude Code, Codex, Cursor and others. `<app> mcp config --client <client>` prints the snippet, `--apply` merges it after showing a diff, and `<app> setup` finds the coding agents on the machine and offers to configure each. Dispatcher, Quarry and the notes example all have them.

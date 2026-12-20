@@ -28,34 +28,34 @@ error: Agent "demo" (via the CLI) cannot run note.get: notes tagged private are 
 ## How long it takes, honestly
 
 - **The first version took about an hour of agent time**, half of it reading the kernel and Quarry. The plan's budget for a person new to the kernel is a day. What was hard is in [`example-friction.md`](https://github.com/windlass-rs/dispatcher/blob/main/docs/plans/example-friction.md), and most of it is fixed now (see [What the kernel fixed](#what-the-kernel-fixed-since-the-first-version)).
-- **Today the app is about 1,150 lines of code**, tests excluded. Counted without blank lines, comments or `#[cfg(test)]` modules, on `main` after [#112](https://github.com/windlass-rs/dispatcher/pull/112) and [#113](https://github.com/windlass-rs/dispatcher/pull/113):
+- **Today the app is about 1,170 lines of code**, tests excluded. Counted without blank lines, comments or `#[cfg(test)]` modules, on `main` at the merge of [#119](https://github.com/windlass-rs/dispatcher/pull/119):
 
 | # | File | Lines | What it is |
 |---|---|---|---|
-| 1 | `src/workspace.rs` | 232 | `notes.toml`, `notes/*.md`, TOML front matter. Plain Rust, no kernel. |
+| 1 | `src/workspace.rs` | 235 | `notes.toml`, `notes/*.md`, TOML front matter. Plain Rust, no kernel. |
 | 2 | `src/lib.rs` | 77 | `NOTES` (`AppIdentity`), the `Notes` product, `registry()` |
 | 3 | `src/actions.rs` | 353 | Eight actions: `workspace.init`, `note.list`, `note.get`, `note.create`, `note.update`, `note.delete`, `note.search`, `note.publish` |
 | 4 | `src/policy/fixed.toml`, `builtin.toml` | 47 | The rules, as data |
 | 5 | `src/policy/rule.rs` | 74 | `NoteRule` (`policy_rule!`) and its `workspace` and `tags` conditions |
 | 6 | `src/policy/mod.rs` | 98 | The target, its resolver, the engine and `EnginePolicy` |
 | 7 | `src/mcp.rs` | 36 | Tool groups, hidden actions, instructions |
-| 8 | `src/main.rs` | 195 | The note commands (clap), their output, and the `AppRuntime` |
-| | `Cargo.toml` | 37 | |
+| 8 | `src/main.rs` | 213 | The note commands (clap), their output, the `AppRuntime`, and the opt-in `docs export` |
+| | `Cargo.toml` | 38 | |
 
-About 585 lines are the app itself (the workspace and the action bodies) and about 220 its policy, all of it domain: the target, the conditions, the rules. The glue for the CLI, the daemon and MCP is about 85 lines of `main.rs`. In the first version it was 700. The tests are about 740 more lines: actions, the policy as a table, and two end-to-end tests through a real daemon and a real MCP session.
+About 590 lines are the app itself (the workspace and the action bodies) and about 220 its policy, all of it domain: the target, the conditions, the rules. The glue for the CLI, the daemon and MCP is about 85 lines of `main.rs`. In the first version it was 700. The opt-in reference docs add about 20 more, and joining the [app mesh](/app-mesh/) is one method call. The tests are about 740 more lines: actions, the policy as a table, and two end-to-end tests through a real daemon and a real MCP session.
 
 ## 1. Cargo setup
 
-Until wave 4, the kernel crates live in the [dispatcher repository](https://github.com/windlass-rs/dispatcher/tree/main/crates) under `crates/windlass-*`. Depend on them by git, pinned to a commit (here the merge of #113). They need Rust 1.100 or newer and edition 2024.
+Until wave 4, the kernel crates live in the [dispatcher repository](https://github.com/windlass-rs/dispatcher/tree/main/crates) under `crates/windlass-*`. Depend on them by git, pinned to a commit (here the merge of [#119](https://github.com/windlass-rs/dispatcher/pull/119), the newest when this page was written). They need Rust 1.100 or newer and edition 2024.
 
 ```toml
 [dependencies]
-windlass-core = { git = "https://github.com/windlass-rs/dispatcher", rev = "55701589ba3698707a8267f98aa6b71d34f7710e" }
-windlass-protocol = { git = "https://github.com/windlass-rs/dispatcher", rev = "55701589ba3698707a8267f98aa6b71d34f7710e" }
-windlass-daemon = { git = "https://github.com/windlass-rs/dispatcher", rev = "55701589ba3698707a8267f98aa6b71d34f7710e" }
-windlass-mcp = { git = "https://github.com/windlass-rs/dispatcher", rev = "55701589ba3698707a8267f98aa6b71d34f7710e" }
+windlass-core = { git = "https://github.com/windlass-rs/dispatcher", rev = "c94657c5fa770e687c8cd15f3b91c7a7196e3937" }
+windlass-protocol = { git = "https://github.com/windlass-rs/dispatcher", rev = "c94657c5fa770e687c8cd15f3b91c7a7196e3937" }
+windlass-daemon = { git = "https://github.com/windlass-rs/dispatcher", rev = "c94657c5fa770e687c8cd15f3b91c7a7196e3937" }
+windlass-mcp = { git = "https://github.com/windlass-rs/dispatcher", rev = "c94657c5fa770e687c8cd15f3b91c7a7196e3937" }
 # `clap`: the standard subcommands (daemon, approvals, mcp, policy, ...).
-windlass-cli = { git = "https://github.com/windlass-rs/dispatcher", rev = "55701589ba3698707a8267f98aa6b71d34f7710e", features = ["clap"] }
+windlass-cli = { git = "https://github.com/windlass-rs/dispatcher", rev = "c94657c5fa770e687c8cd15f3b91c7a7196e3937", features = ["clap"] }
 anyhow = "1"
 clap = { version = "4.6", features = ["derive"] }
 futures = "0.3"
@@ -72,7 +72,7 @@ tempfile = "3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
-Notes needs no secrets, so it leaves out `windlass-keychain`. An app that stores secrets adds it as its [`SecretStore`](/concepts/secrets/), under its identity's keychain service, and its actions read them with `cx.secret_store()`.
+Notes needs no secrets, so it leaves out `windlass-keychain`. The optional steps below add `windlass-docs` ([step 11](#11-reference-docs-optional)) and `windlass-ui` ([step 12](#12-a-desktop-app-optional)). An app that stores secrets adds it as its [`SecretStore`](/concepts/secrets/), under its identity's keychain service, and its actions read them with `cx.secret_store()`.
 
 Notes is a library (`notes`) plus a binary (`notes`, `src/main.rs`): the CLI, the daemon and the tests all build the app through the library.
 
@@ -416,7 +416,7 @@ pub fn registry(options: Options) -> Result<Arc<Registry>, RegistryError> {
 
 ## 8. The CLI: `AppRuntime` and `run_main`
 
-With the `clap` feature, `windlass-cli` brings the standard subcommands: `actions list`, `call`, `daemon run|start|stop|restart|status`, `approvals list|watch|allow|deny|grants|revoke`, `policy rules|test`, `mcp`, `mcp config`, `setup` and `completions`. An app flattens them into its parser next to its own commands:
+With the `clap` feature, `windlass-cli` brings the standard subcommands: `actions list|export`, `call`, `daemon run|start|stop|restart|status`, `approvals list|watch|allow|deny|grants|revoke` (with `--all-apps` for every app on the mesh), `policy rules|test`, `mcp`, `mcp config`, `setup` and `completions`. An app flattens them into its parser next to its own commands:
 
 ```rust
 #[derive(Debug, Parser)]
@@ -443,7 +443,7 @@ enum Command {
         #[arg(long)]
         name: Option<String>,
     },
-    // ... List, Get, New, Edit, Rm, Search, Publish
+    // ... List, Get, New, Edit, Rm, Search, Publish, and the hidden Docs (step 11)
     #[command(flatten)]
     Standard(StandardCommand),
 }
@@ -452,8 +452,10 @@ enum Command {
 The standard commands need four things from the app, which it gives through `AppRuntime`: the registry in-process, the registry in the daemon, what MCP serves, and the MCP HTTP port.
 
 ```rust
+/// Notes joins the app mesh: its daemon is listed by `windlass approvals`
+/// and `windlass mcp`.
 static APP: LazyLock<CliApp> =
-    LazyLock::new(|| CliApp::new(NOTES, "notes", env!("CARGO_PKG_VERSION")));
+    LazyLock::new(|| CliApp::new(NOTES, "notes", env!("CARGO_PKG_VERSION")).with_mesh(true));
 
 impl AppRuntime for NotesApp {
     type Product = Notes;
@@ -483,7 +485,7 @@ impl AppRuntime for NotesApp {
 }
 ```
 
-`NotesApp::registry` (in `main.rs`) opens the audit log at `NOTES.audit_log_path()` through `windlass_cli::audit::open` and calls `notes::registry` with `NOTES.policy_path()`. `setup_next_steps` and `mcp_http_product` are optional.
+`with_mesh(true)` is optional: it makes `notes daemon run` write a discovery entry, so the [app mesh](/app-mesh/)'s `windlass approvals` and `windlass mcp` find Notes next to the other apps. `NotesApp::registry` (in `main.rs`) opens the audit log at `NOTES.audit_log_path()` through `windlass_cli::audit::open` and calls `notes::registry` with `NOTES.policy_path()`. `setup_next_steps` and `mcp_http_product` are optional.
 
 `main` hands everything to `run_main`, which prints errors, picks the exit code (0 ok, 1 failed, 2 usage or workspace, 3 an approval nobody could answer) and flushes the audit log:
 
@@ -564,7 +566,124 @@ pub fn product() -> Arc<McpProduct> {
 
 `notes mcp` serves it on stdio, proxying to the daemon, with five tools by default (`--tools all` adds `note.delete` and `note.publish`). `notes mcp config --client claude-code` prints the client config, `--apply` merges it, and `notes setup` does it for every coding agent it finds. `notes daemon run --mcp-http` also serves MCP over streamable HTTP on `127.0.0.1:7379`, where `?root=` on the URL names the workspace. See [MCP](/concepts/mcp/).
 
-## 11. Tests
+## 11. Reference docs (optional)
+
+Every app on the standard commands already has `notes actions export`: every action's id, side effect and JSON Schemas in one JSON file (format 1), from the app's own registry. Reference pages are one more opt-in crate, `windlass-docs`, with its `command` feature:
+
+```toml
+windlass-docs = { git = "https://github.com/windlass-rs/dispatcher", rev = "c94657c5fa770e687c8cd15f3b91c7a7196e3937", features = ["command"] }
+```
+
+Notes adds `docs export --out DIR` as a hidden command, next to the note commands:
+
+```rust
+    /// The reference docs (`docs export --out DIR`): opt-in, from
+    /// `windlass-docs`.
+    #[command(hide = true)]
+    Docs(windlass_docs::command::DocsArgs),
+```
+
+`run` hands it to the crate, with what the reference documents beyond actions and commands: the schema of `notes.toml`, which `workspace.rs` derives with `JsonSchema` and exports with `windlass_core::action::input_schema_for::<Manifest>()`.
+
+```rust
+        Command::Docs(args) => {
+            return windlass_docs::command::run::<_, Cli>(&NotesApp, &docs(), args);
+        }
+```
+
+```rust
+/// What the reference documents beyond actions and commands.
+fn docs() -> DocsConfig {
+    DocsConfig {
+        files: vec![FileSchema::new(
+            "manifest",
+            notes::workspace::MANIFEST,
+            "The workspace manifest. Its presence marks the workspace root.",
+            notes::workspace::manifest_schema(),
+        )],
+        ..DocsConfig::default()
+    }
+}
+```
+
+`notes docs export --out docs/generated/notes` writes `actions.json`, `cli.json`, `schemas/manifest.json` and Starlight-ready Markdown under `reference/`: a page per action, per command and per file. The output is deterministic, so commit it and check it in CI, as the dispatcher repository does with `scripts/generated-docs.sh --check`. See [Generated docs](/concepts/generated-docs/).
+
+## 12. A desktop app (optional)
+
+Notes has no desktop app; Quarry's ([`crates/quarry-app`](https://github.com/windlass-rs/dispatcher/tree/main/crates/quarry-app)) is the full example. What follows is how Notes would start one on `windlass-ui`, the GPUI app shell. It compiles against the kernel at the pinned commit, but it isn't part of the example. Add `windlass-ui` at the same commit, and `gpui = "=0.3.0"`, the exact version `windlass-ui` is built on:
+
+```toml
+windlass-ui = { git = "https://github.com/windlass-rs/dispatcher", rev = "c94657c5fa770e687c8cd15f3b91c7a7196e3937" }
+gpui = "=0.3.0"
+```
+
+The window reaches its actions through an `AppConnection`: the daemon first (started with `notes daemon start` when none runs; an outdated, idle one is replaced), else the registry in this process. The embedded registry gets an interactive broker, because this window answers approvals:
+
+```rust
+use std::sync::Arc;
+
+use futures::future::BoxFuture;
+use gpui::Context;
+use notes::{Event, NOTES, NotesHome, Options};
+use serde_json::{Value, json};
+use windlass_core::action::{ActionError, ApprovalBroker};
+use windlass_protocol::RegistryBackend;
+use windlass_ui::RuntimeBackend;
+use windlass_ui::connection::{AppConnection, ConnectOptions, DynBackend};
+use windlass_ui::settings::{Settings, SettingsSection};
+
+/// The window's handle on Notes' actions.
+pub type Api = AppConnection<Event>;
+
+/// The daemon first (started with `notes daemon start` if it isn't
+/// running), else the registry in this process.
+pub fn connect() -> Result<Api, String> {
+    let options = ConnectOptions::new(NOTES, "notes", env!("CARGO_PKG_VERSION"), || {
+        // The registry on a tokio runtime of its own: GPUI has its own executor.
+        let backend = RuntimeBackend::build("notes-app", || {
+            let registry = notes::registry(Options {
+                home: NotesHome { default: None },
+                known: notes::known_roots(),
+                policy_file: NOTES.policy_path(),
+                audit: None,
+                // This window answers approvals itself.
+                broker: ApprovalBroker::interactive(),
+            })
+            .map_err(|e| e.to_string())?;
+            Ok(Arc::new(
+                RegistryBackend::try_tokio(registry).map_err(|e| e.to_string())?,
+            ))
+        })?;
+        Ok(Arc::new(backend) as DynBackend<Event>)
+    });
+    AppConnection::connect(options, &format!("app-{}", std::process::id()))
+}
+
+/// The kernel's settings frame plus what only Notes has.
+pub fn settings(api: Api, cx: &mut Context<Settings<Event>>) -> Settings<Event> {
+    Settings::new(api, cx)
+        .path("Approved workspaces", NOTES.known_roots_path())
+        .section(
+            SettingsSection::new("Notes").row("Notes are", "Markdown files in the workspace"),
+        )
+}
+
+/// Any action, as the window's own `Ui` caller: a `'static` future GPUI's
+/// `cx.spawn` can await.
+pub fn notes_in(api: &Api, workspace: &str) -> BoxFuture<'static, Result<Value, ActionError>> {
+    api.call("note.list", json!({ "workspace": workspace }))
+}
+```
+
+- Call `connect` before the event loop starts: it can wait a few seconds for a daemon to start. `NOTES_NO_DAEMON=1` skips the daemon.
+- The embedded registry here has no audit log, to keep the sample short. A real app opens it the way `NotesApp::registry` in `main.rs` does.
+- Every call from the window runs as its `Caller::Ui`, through the same policy and audit as the CLI's. With the daemon, an agent's call through `notes mcp` that needs approval shows up in this window as an approval card (`windlass_ui::approvals`), and every window sees the same events.
+- `Settings` is the kernel's settings frame: where actions run, with a switch between the daemon and the embedded registry, the policy file and the audit log. An app adds its own paths and sections. When the switch emits `SettingsEvent::Reconnect`, the app calls `api.reconnect(..)`.
+- The shell also has the command palette (usually one entry per action), a data grid, the status bar and dialogs. See [Desktop app](/concepts/desktop-app/).
+
+The window never changes a note itself. If it needs something no action does, add the action first, so the CLI and agents can do it too.
+
+## 13. Tests
 
 Notes' tests build the registry in-process on a temp workspace, and call it as each kind of caller. `tests/common/mod.rs`:
 
@@ -598,9 +717,11 @@ The first Notes had a `backend.rs` that filled in each call's workspace, a `daem
 - **Policy** (#112): `EnginePolicy` and `PolicyHooks` instead of each app's adapter, `policy_rule!` instead of seven repeated fields, `Condition::describe` and `explain`, `PolicyEngine::visible` and `allows`, and the kernel's `policy.rules` and `policy.test`. Non-test policy code in Notes went from 346 to 171 lines.
 - **Runtime** (#113): the standard subcommands and `AppRuntime`, `run_main`, `RegistryApp` and `daemon run --mcp-http`, the client root in the handshake and `?root=` over MCP HTTP, the `AppIdentity` path helpers, `cli_product_texts!`, `MapInvocation` for backends that only change the call, and a `RegistryBackend` that returns an error instead of panicking outside a runtime. `main.rs`, `backend.rs`, `daemon.rs` and `mcp.rs` went from 572 to 231 lines (`backend.rs` and `daemon.rs` are gone), and Notes gained `actions`, `call`, `policy`, `setup`, `completions` and `daemon run --mcp-http`.
 
+Since then the kernel gained what Notes opts into in a line or two: `actions export` and `windlass-docs` ([#114](https://github.com/windlass-rs/dispatcher/pull/114), [step 11](#11-reference-docs-optional)) and the [app mesh](/app-mesh/) ([#117](https://github.com/windlass-rs/dispatcher/pull/117)). For desktop apps, `AppConnection`, the settings frame and the runtime bridge moved from Quarry's app into `windlass-ui` ([#118](https://github.com/windlass-rs/dispatcher/pull/118), [step 12](#12-a-desktop-app-optional)).
+
 Quarry moved onto all of it too. What is still open is in [`example-friction.md`](https://github.com/windlass-rs/dispatcher/blob/main/docs/plans/example-friction.md) and [`quarry-friction.md`](https://github.com/windlass-rs/dispatcher/blob/main/docs/plans/quarry-friction.md).
 
 ## Not covered yet
 
-- **A desktop app.** `windlass-ui` has the command palette, approval cards and status bar, and Dispatcher's app uses them. Quarry's desktop app, in [wave 3](/roadmap/#wave-3-domain-only-apps-quarry-desktop-and-v01), will be the first guide for it.
+- **A generic workspace.** Notes writes its own `workspace.rs`. A kernel workspace (a directory of TOML files in git, finding the root, concurrent-edit checks, the file watcher) is [planned](/roadmap/#wave-3-domain-only-apps-quarry-desktop-and-v01).
 - **A project template**, and crates on crates.io: [wave 4](/roadmap/#wave-4-windlass-on-its-own).

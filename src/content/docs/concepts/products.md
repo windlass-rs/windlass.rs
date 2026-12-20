@@ -88,7 +88,7 @@ Paths with an override: each is `$<PREFIX>_<SUFFIX>` when that is set and not em
 
 Dispatcher's identity, `DISPATCHER`, reproduces its old values exactly, so nothing changed for its users. The MCP server and client take the identity inside a `McpProduct`; see [MCP](/concepts/mcp/).
 
-The protocol handshake carries the server's name, from its identity, and the protocol version, so a client can tell which app it reached. The [app mesh](/app-mesh/) needs that.
+The protocol handshake carries the server's name, from its identity, and the protocol version, so a client can tell which app it reached. The [app mesh](/app-mesh/) checks both before a cross-app call.
 
 ## Open core
 

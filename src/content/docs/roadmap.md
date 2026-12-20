@@ -44,21 +44,25 @@ Done.
 
 ## Wave 3: domain-only apps, Quarry desktop and v0.1
 
-Now. The first part of the wave is making each app only its domain: what the notes example and Quarry had to copy moves into the kernel. That part is mostly done.
+Now. Most of the wave is done: apps are mostly their domain, Quarry has a desktop app and four more engines, the app mesh and generated docs exist. What is left is a generic workspace, the rest of the app shell, and Quarry's own repository and release.
 
 | Workstream | State |
 |---|---|
 | Declarative policies: `EnginePolicy` with `PolicyHooks` replaces each app's approval policy, `policy_rule!` writes a rule type's kernel fields, conditions describe and explain themselves, `PolicyEngine::visible` filters listings, and the kernel's `policy.rules` and `policy.test` actions | Done ([#112](https://github.com/windlass-rs/dispatcher/pull/112)); policy code in Notes 346 → 171 lines, in Quarry 971 → 541 |
 | A standard runtime: `windlass-cli`'s `clap` feature with the standard subcommands and `AppRuntime`, `run_main`, `RegistryApp` and MCP over HTTP for every app, client roots in-process and over HTTP (`?root=`), `AppIdentity` path helpers, `cli_product_texts!`, `MapInvocation` | Done ([#113](https://github.com/windlass-rs/dispatcher/pull/113)); CLI, daemon and MCP glue in Notes 572 → 231 lines, in Quarry 1,374 → 395 |
 | Quarry on all of the above | Done (#112, #113) |
+| Generated artifacts as opt-in extensions: `<app> actions export` (format 1 JSON) in `windlass-cli`, and the [`windlass-docs`](/concepts/generated-docs/) crate for reference pages, with Notes', Quarry's and the kernel's in `docs/generated/` and a drift check in CI | Done ([#114](https://github.com/windlass-rs/dispatcher/pull/114)); rendering those pages on windlass.rs is planned |
+| The Quarry desktop app on `windlass-ui`: connection tree with schemas, SQL editor with a classification preview, results grid, saved queries, approval cards, palette, settings. The shell gained a data grid, approval card details and a text dialog | Done ([#115](https://github.com/windlass-rs/dispatcher/pull/115)) |
+| What the desktop app had to write moved into the kernel: `windlass_ui::connection::AppConnection` (daemon first), the `runtime` bridge, the `settings` frame, `windlass_keychain`'s secret-store choice, `KernelEventView`, the user-only `workspace.list`; Quarry gained `query.get` | Done ([#118](https://github.com/windlass-rs/dispatcher/pull/118)); `quarry-app` 3,213 → 2,790 lines. Dispatcher's app runs on the same `AppConnection` |
+| The app shell's remaining settings sections (MCP clients, harness setup) and the brand theme in `windlass-ui` | Planned |
+| Quarry v0.2 engines behind a `Driver` trait with a capability matrix (read-only session, statement timeout, server-side row limit, cost estimate, branches): MySQL and MariaDB, Neon branches, DuckDB | Done: MySQL and MariaDB ([#116](https://github.com/windlass-rs/dispatcher/pull/116)), Neon branches and DuckDB as an opt-in build feature ([#119](https://github.com/windlass-rs/dispatcher/pull/119)). Postgres, MySQL and MariaDB run in CI |
+| The [app mesh](/app-mesh/): discovery, one approvals inbox (`windlass approvals`, `approvals --all-apps`), one optional MCP entry (`windlass mcp`), typed cross-app calls, the reserved `app:` caller | Done ([#117](https://github.com/windlass-rs/dispatcher/pull/117)) |
+| Cross-app policy: rules about a caller that every app honors | Design only |
 | A generic workspace: a directory of TOML files in git, finding the root, concurrent-edit checks, the file watcher. Apps describe only their file kinds | Planned |
-| The app shell's settings frame (daemon, MCP clients, approvals, harness setup) and brand theme in `windlass-ui` | Planned |
-| The Quarry desktop app: connection tree, editor with a results grid, schema browser, approvals | Planned |
-| A MySQL engine (Postgres in CI landed in wave 2) | Planned |
 | Quarry's own repository (`windlass-rs/quarry`), releases, and its site at `quarry.windlass.rs` | Planned |
 | App sites under windlass.rs: each app's site at `<app>.windlass.rs`, windlass.rs as the hub with an [apps page](/apps/) | Planned; windlass.rs is live |
-| Generated artifacts as opt-in extensions: a schema export, reference docs from the registry | Planned |
-| The [app mesh](/app-mesh/) | Planned |
+
+Quarry v0.3 engines (Snowflake, Databricks, BigQuery, ClickHouse) come after.
 
 ## Wave 4: Windlass on its own
 
