@@ -32,4 +32,6 @@ A daemon serves many shells, each with its own environment. A client may forward
 
 ## Agents and secrets
 
-Policies in both apps deny agents and MCP clients every `secret.*` action: only the user sets secrets. Approvals and audit lines mask inputs (see [Callers and approvals](/concepts/approvals/#approvals)).
+The policies of Dispatcher, Quarry and Capstan deny agents and MCP clients every `secret.*` action: only the user sets secrets. Approvals and audit lines mask inputs (see [Callers and approvals](/concepts/approvals/#approvals)).
+
+Keeping a secret out of an agent's view isn't enough if the agent can choose where it is sent. A secret that belongs to something a workspace file describes, such as a database password and the connection file that names the server, should be bound to what the user confirmed. The kernel's [`TrustedFingerprints`](/concepts/approvals/#what-the-user-confirmed) does that, and Quarry uses it for passwords and Neon API keys. Binding Dispatcher's secrets to hosts is in progress. See the [threat model](/security/).
