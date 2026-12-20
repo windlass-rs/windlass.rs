@@ -34,7 +34,7 @@ Keep every claim checkable against the code in the dispatcher repository. Mark w
 
 ## Deploy
 
-The site is Cloudflare Workers static assets serving `dist/`, attached to `windlass.rs` and `www.windlass.rs` as custom domains (`wrangler.jsonc`). Deploy with `pnpm build && npx wrangler deploy`. A deploy job on merge comes once the org has a `CLOUDFLARE_API_TOKEN` secret.
+The site is Cloudflare Workers static assets serving `dist/`, attached to `windlass.rs` and `www.windlass.rs` as custom domains (`wrangler.jsonc`). Every push to `main` deploys it (the `deploy` job in `.github/workflows/ci.yml`, using the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` org secrets). To deploy by hand: `pnpm build && npx wrangler deploy`.
 
 ## License
 

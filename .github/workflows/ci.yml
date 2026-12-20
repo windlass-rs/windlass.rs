@@ -30,3 +30,47 @@ jobs:
         run: pnpm typecheck
       - name: Build
         run: pnpm build
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        with:
+          name: dist
+          path: dist
+          retention-days: 1
+
+  # Deploys dist/ to Cloudflare Workers static assets (wrangler.jsonc) on
+  # pushes to main. Skips cleanly until the CLOUDFLARE_API_TOKEN and
+  # CLOUDFLARE_ACCOUNT_ID org secrets are shared with this repository.
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Check for Cloudflare secrets
+        id: secrets
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Deploy skipped::CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set."
+          fi
+      - uses: actions/checkout@v4
+        if: steps.secrets.outputs.present == 'true'
+      - uses: actions/download-artifact@v4
+        if: steps.secrets.outputs.present == 'true'
+        with:
+          name: dist
+          path: dist
+      - uses: actions/setup-node@v4
+        if: steps.secrets.outputs.present == 'true'
+        with:
+          node-version: 24
+      - name: Deploy to Cloudflare
+        if: steps.secrets.outputs.present == 'true'
+        run: npx --yes wrangler@4 deploy
