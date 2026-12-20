@@ -373,7 +373,7 @@ impl PolicyHooks<NoteRule> for Words {
 
 The other hooks are `reason`, `grant_key` (what "allow for session" covers: by default the whole action), `hand_off` (what the handler gets back) and `caller_label`. The user's file is re-read when it changes.
 
-**Listings.** `note.list` and `note.search` return many notes, and no per-call rule can hide one of them. They keep only the notes the rules wouldn't deny `note.get` on, with `PolicyEngine::visible`, so the one `fixed:private` rule hides the diary everywhere:
+**Listings.** `note.list` and `note.search` return many notes, and no per-call rule can hide one of them. They keep only the notes the rules wouldn't deny `note.get` on, with `PolicyEngine::visible`, so the one `fixed:private` rule hides the diary everywhere. While the user's policy file is invalid, `visible` hides every note from agents, since the user's own deny rules may have been hiding some:
 
 ```rust
 fn visible_notes(cx: &ActionContext, ws: &Workspace) -> Result<Vec<Note>, ActionError> {
