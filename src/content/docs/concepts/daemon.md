@@ -38,10 +38,13 @@ A long-lived per-user daemon owns the registry, background jobs and the event bu
 - It keeps running while there are clients, jobs, pending approvals or app work, and exits after an idle timeout.
 - A client of another build replaces an outdated, idle daemon. With the standard `daemon run`, only a daemon started on demand with default settings is replaced: one serving MCP over HTTP, or with its own idle timeout, is left alone.
 - With the standard `daemon run`, MCP over HTTP turns the idle timeout off unless one is given, because HTTP clients hold no connection.
+- A daemon that joins the [app mesh](/app-mesh/#discovery) writes a discovery entry once it listens and removes it when it exits.
 
 The CLI side of this is in `windlass-cli`: spawning and connecting (`connect_or_start`), `daemon run|start|stop|restart|status`, and the approvals console (`approvals list|watch|allow|deny|grants|revoke`). With its `clap` feature these are ready-made subcommands.
 
 ## Embedded mode
+
+A desktop app connects the same way, daemon first, through `windlass-ui`'s [`AppConnection`](/concepts/desktop-app/#appconnection-the-daemon-first), and falls back to its own embedded registry.
 
 CI and one-off scripts shouldn't need a daemon. Clients program against one `Backend` trait with two implementations: in-process and remote. Both go through `Registry::invoke`, so behavior is the same. In embedded mode nobody can answer an approval, so asks are denied with the product's message.
 

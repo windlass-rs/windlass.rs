@@ -65,6 +65,8 @@ export default defineConfig({
             'concepts/secrets',
             'concepts/mcp',
             'concepts/daemon',
+            'concepts/desktop-app',
+            'concepts/generated-docs',
           ],
         },
         { label: 'Guides', items: ['build-an-app', 'app-mesh'] },
