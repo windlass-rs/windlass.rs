@@ -1,13 +1,13 @@
 ---
 title: Roadmap
-description: The four waves of the Windlass plan, and where each stands.
+description: The four waves of the Windlass plan, Capstan's waves, and where each stands.
 ---
 
 The plan has four waves. Work in a wave runs in parallel, one branch and pull request per workstream. Each wave starts from `main` with the previous one merged. The full plan is [`docs/plans/windlass.md`](https://github.com/windlass-rs/dispatcher/blob/main/docs/plans/windlass.md) in the dispatcher repository.
 
 ## Rules that hold throughout
 
-- **Extract from two apps, not one.** Quarry is built while the kernel is extracted, so each kernel API has two users before it is called stable. What only Dispatcher needs stays in Dispatcher.
+- **Extract from two apps, not one.** Quarry is built while the kernel is extracted, so each kernel API has two users before it is called stable. What only Dispatcher needs stays in Dispatcher. Capstan, the third app, is the check that the kernel is enough: it needed one small kernel addition.
 - **Dispatcher doesn't change for its users.** Workspace files, socket and config paths, environment variables, keychain entries, action ids, CLI, MCP tool names and the wire protocol stay the same. Its test suites are the guard.
 - **Non-breaking moves.** Code moves into `windlass-*` and the old path re-exports it.
 - **The kernel knows no product.** No `windlass-*` crate mentions HTTP, SQL, Dispatcher or Quarry.
@@ -44,7 +44,7 @@ Done.
 
 ## Wave 3: domain-only apps, Quarry desktop and v0.1
 
-Now. Most of the wave is done: apps are mostly their domain, Quarry has a desktop app and four more engines, the app mesh and generated docs exist. What is left is a generic workspace, the rest of the app shell, and Quarry's own repository and release.
+Now. Most of the wave is done: apps are mostly their domain, Quarry has a desktop app and four more engines and is hardened after a security review, the app mesh and generated docs exist, and CI tests only the product that changed. What is left is a generic workspace, the rest of the app shell, and Quarry's own repository and release.
 
 | Workstream | State |
 |---|---|
@@ -57,12 +57,26 @@ Now. Most of the wave is done: apps are mostly their domain, Quarry has a deskto
 | The app shell's remaining settings sections (MCP clients, harness setup) and the brand theme in `windlass-ui` | Planned |
 | Quarry v0.2 engines behind a `Driver` trait with a capability matrix (read-only session, statement timeout, server-side row limit, cost estimate, branches): MySQL and MariaDB, Neon branches, DuckDB | Done: MySQL and MariaDB ([#116](https://github.com/windlass-rs/dispatcher/pull/116)), Neon branches and DuckDB as an opt-in build feature ([#119](https://github.com/windlass-rs/dispatcher/pull/119)). Postgres, MySQL and MariaDB run in CI |
 | The [app mesh](/app-mesh/): discovery, one approvals inbox (`windlass approvals`, `approvals --all-apps`), one optional MCP entry (`windlass mcp`), typed cross-app calls, the reserved `app:` caller | Done ([#117](https://github.com/windlass-rs/dispatcher/pull/117)) |
+| Quarry security hardening, after an independent review: `COPY ... PROGRAM` and similar always ask, the approved SQL runs exactly as approved (SHA-256), credentials bound to a connection fingerprint in the kernel's new `TrustedFingerprints` (`quarry connection trust`), pinned `prod` tags, the Neon API URL override only in debug builds, `connection.use_branch` asks, DuckDB sandboxed for agents | Done ([#128](https://github.com/windlass-rs/dispatcher/pull/128)); see the [threat model](/security/) |
+| CI per product: a PR tests only the products it changes (the merge queue and `main` still test everything), and DuckDB has its own job | Done ([#125](https://github.com/windlass-rs/dispatcher/pull/125)) |
+| Releases on the kernel crates: release-plz fixed for the new crates and guarded on PRs, and kernel-only changes release Dispatcher again | Done ([#123](https://github.com/windlass-rs/dispatcher/pull/123), [#126](https://github.com/windlass-rs/dispatcher/pull/126)); Dispatcher [v0.1.3](https://github.com/windlass-rs/dispatcher/releases/tag/v0.1.3) is released (DMG, Homebrew, tarballs) |
+| Dispatcher binds its secrets to hosts, like Quarry's trusted connections | In progress |
 | Cross-app policy: rules about a caller that every app honors | Design only |
 | A generic workspace: a directory of TOML files in git, finding the root, concurrent-edit checks, the file watcher. Apps describe only their file kinds | Planned |
 | Quarry's own repository (`windlass-rs/quarry`), releases, and its site at `quarry.windlass.rs` | Planned |
 | App sites under windlass.rs: each app's site at `<app>.windlass.rs`, windlass.rs as the hub with an [apps page](/apps/) | Planned; windlass.rs is live |
 
 Quarry v0.3 engines (Snowflake, Databricks, BigQuery, ClickHouse) come after.
+
+## Capstan
+
+The third app: [Capstan](/apps/#capstan), a Kubernetes console your coding agent can't hurt prod with. It was picked ahead of wave 4 and is built in waves of its own. Its plan is [`docs/plans/capstan.md`](https://github.com/windlass-rs/dispatcher/blob/main/docs/plans/capstan.md), and what the kernel lacked is in [`capstan-friction.md`](https://github.com/windlass-rs/dispatcher/blob/main/docs/plans/capstan-friction.md).
+
+| Wave | State |
+|---|---|
+| Wave 1: `capstan-core` and `capstan-cli` on the kernel. Reads with Secrets masked; prod contexts by tag or name, tags bound to the context's fingerprint; protected namespaces; apply, delete, scale, restart and undo gated by policy, with the diff shown on approval; the daemon on the mesh; a 6-tool MCP core group; generated docs; a fake Kubernetes API for the default tests and a `capstan (kind)` CI job. One kernel addition: the approvals console prints a target's `detail` (a diff) | Done ([#127](https://github.com/windlass-rs/dispatcher/pull/127)) |
+| Wave 2: `pod.exec` (non-interactive) and `port.forward` as daemon jobs, `port.forward` in the MCP core group, setup polish and a README for agents | In progress |
+| Wave 3: a desktop app on `windlass-ui` (contexts, live tables, YAML, logs, diff and apply, approvals with the diff), mesh integrations (a Dispatcher environment from a port-forward, a Quarry connection through a forward that inherits `prod`), its own repository and release | Planned |
 
 ## Wave 4: Windlass on its own
 
@@ -71,4 +85,4 @@ Planned.
 - Move the kernel to `windlass-rs/windlass` and publish it to crates.io.
 - A project template and semver checks.
 - Dispatcher and Quarry depend on the published crates.
-- Choose the third real app (the notes example is not one). Candidates: an HTTP debugging proxy, a local trace and log viewer, a notes app, a launcher.
+- The third real app was planned for this wave. It was chosen early: [Capstan](#capstan), over an HTTP debugging proxy, a local trace and log viewer, a notes app and a launcher.
