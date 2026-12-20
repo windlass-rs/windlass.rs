@@ -98,7 +98,7 @@ const kernel = [
   {
     name: 'windlass-core',
     state: 'exists',
-    what: 'Action registry, approval broker and the approval.* actions, session grants, jobs, event bus, secret stores (memory, environment, chain), a JSON Lines audit log with rotation, approved workspace roots and workspace.list, comment-preserving TOML writes, entitlements.',
+    what: 'Action registry, approval broker and the approval.* actions, session grants, jobs, event bus, secret stores (memory, environment, chain), a JSON Lines audit log with rotation, approved workspace roots and workspace.list, user-confirmed fingerprints that bind secrets to what the user approved, comment-preserving TOML writes, entitlements.',
   },
   {
     name: 'windlass_core::policy',
@@ -169,13 +169,13 @@ const waves = [
     n: '3',
     name: 'Domain-only apps, Quarry desktop',
     state: 'now',
-    body: 'Done: declarative policies, a standard CLI, daemon and MCP runtime, the Quarry desktop app, MySQL, Neon branches and DuckDB, generated docs and the app mesh. Next: a generic workspace, the rest of the app shell, Quarry\'s repo and release.',
+    body: 'Done: declarative policies, a standard CLI, daemon and MCP runtime, the Quarry desktop app, MySQL, Neon branches and DuckDB, generated docs, the app mesh, Quarry\'s security fixes and CI per product. Next: a generic workspace, the rest of the app shell, Quarry\'s repo and release.',
   },
   {
     n: '4',
     name: 'Windlass on its own',
     state: 'planned',
-    body: 'Move the kernel to windlass-rs/windlass, publish to crates.io, add a project template and semver checks. Pick the third app.',
+    body: 'Move the kernel to windlass-rs/windlass, publish to crates.io, add a project template and semver checks. The third app, Capstan, was picked early and its wave 1 is done.',
   },
 ];
 
@@ -285,8 +285,8 @@ const githubIcon =
           <h2 id="kernel">What exists today</h2>
           <p>
             Nine <code>windlass-*</code> crates exist, two of them opt-in. They live in the{' '}
-            <a href={KERNEL_REPO}>dispatcher repository</a> and are not published. Dispatcher, Quarry and the notes
-            example are built on them.
+            <a href={KERNEL_REPO}>dispatcher repository</a> and are not published. Dispatcher, Quarry, Capstan and the
+            notes example are built on them.
           </p>
         </div>
         <ul class="rows" role="list">
@@ -306,11 +306,12 @@ const githubIcon =
         <div class="section-head">
           <h2 id="apps">Apps built on Windlass</h2>
           <p>
-            The kernel is extracted from two apps at once, so each API has two users before it is called stable. A third,
-            small one shows what a new app takes. <a href="/apps/">All apps</a>
+            The kernel is extracted from two apps at once, so each API has two users before it is called stable. Capstan,
+            the third, checks that the kernel is enough, and a small example shows what a new app takes.
+            <a href="/apps/">All apps</a> · <a href="/security/">Threat model</a>
           </p>
         </div>
-        <ul class="grid three-col" role="list">
+        <ul class="grid two-col" role="list">
           <li>
             <a href="https://dispatche.rs">
               <span class="cell-head">
@@ -333,10 +334,26 @@ const githubIcon =
               <span class="cell-desc">
                 A database client: SQLite, Postgres, MySQL and MariaDB, Neon branches, and DuckDB as an opt-in build. A
                 desktop app, a CLI, a daemon and an MCP server. Statements are classified as read, write, DDL or
-                unknown; agents may read, the rest asks, and connections tagged <code>prod</code> always ask. On
+                unknown; agents may read, the rest asks, and connections tagged <code>prod</code> always ask. Passwords go only to
+                the server you confirmed. On
                 <code>main</code>; its site will be quarry.windlass.rs.
               </span>
               <span class="mono cell-link">crates/quarry-*</span>
+            </a>
+          </li>
+          <li>
+            <a href="/apps/#capstan">
+              <span class="cell-head">
+                <span class="app-name">Capstan</span>
+                <span class="mono state state-in-progress">in progress</span>
+              </span>
+              <span class="cell-desc">
+                A Kubernetes console your coding agent can't hurt prod with. Every call names its context; reads are free
+                and Secrets are masked, changes show a diff and ask, prod asks every time, and agents never change
+                protected namespaces. A CLI, a daemon and an MCP server. Wave 1 is on <code>main</code>; exec and port-forward are in
+                progress.
+              </span>
+              <span class="mono cell-link">crates/capstan-*</span>
             </a>
           </li>
           <li>

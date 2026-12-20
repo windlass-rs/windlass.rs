@@ -7,7 +7,7 @@ Two rules decide where code goes. Both are from the plan, [`docs/plans/windlass.
 
 ## Apps are their domain
 
-Anything that isn't about the app's subject belongs in Windlass. For Dispatcher that subject is requests, HTTP and the browser. For Quarry it's connections, SQL, engines and its rules. When a second app would need the same code, the code goes into a kernel crate (or an opt-in extension), not into both apps.
+Anything that isn't about the app's subject belongs in Windlass. For Dispatcher that subject is requests, HTTP and the browser. For Quarry it's connections, SQL, engines and its rules. For Capstan it's contexts, Kubernetes objects and its rules. When a second app would need the same code, the code goes into a kernel crate (or an opt-in extension), not into both apps.
 
 The measure is how much of each app is not domain code, and every wave should shrink it. In wave 3 the [notes example](/build-an-app/)'s CLI, daemon and MCP glue went from 572 lines to 231, most of them its own note commands, and Quarry's from 1,374 to 395. Then the desktop app's daemon connection, settings frame and runtime bridge moved into `windlass-ui`, which took Quarry's desktop app from 3,213 lines to 2,790.
 
